@@ -235,7 +235,7 @@ h1{font-size:32px;line-height:1.1;margin:6px 0 4px}
 .m.done .bb b::after{content:" ⭐"}
 .bb b{display:block;font-size:23px;font-weight:700;line-height:1.2}
 .bb i{display:block;font-style:normal;font-size:15px;font-weight:500;color:var(--mute);margin-top:3px}
-#hint{display:none;font-size:20px;font-weight:700;margin:0 0 8px;padding:6px 16px;border-radius:18px;background:var(--sun);color:var(--ink)}
+#hint{display:none;font-size:18px;font-weight:700;margin:0 0 6px;padding:4px 14px;border-radius:18px;background:var(--sun);color:var(--ink)}
 #opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:6px}
 #opts:empty{display:none}
 .opt{border:3px solid var(--line);border-bottom-width:7px;border-radius:22px;padding:10px 6px;background:#fff;font-size:21px;font-weight:700}
@@ -243,14 +243,18 @@ h1{font-size:32px;line-height:1.1;margin:6px 0 4px}
 .opt small{display:block;font-size:13px;font-weight:500;color:var(--mute)}
 .opt.g{background:#e3f8e9}.opt.a{background:#fff0dd}
 .opt.pick{border-color:var(--sun);background:#fff3b8;transform:translateY(3px) scale(1.04)}
-.mic{display:none;width:84px;height:84px;margin:2px auto 0;border-radius:50%;border:0;font-size:38px;background:var(--vio);box-shadow:0 5px 0 var(--vio-d);color:#fff}
+.mic{display:none;width:64px;height:64px;margin:2px auto 0;border-radius:50%;border:0;font-size:30px;background:var(--vio);box-shadow:0 5px 0 var(--vio-d);color:#fff}
 .mic.on{background:var(--berry);box-shadow:0 5px 0 var(--berry-d)}
 .mic.wait{animation:pulse 1.4s infinite}
-.mic.cd{font-size:44px;font-weight:700;line-height:1}
-#cdbar{display:none;height:12px;margin:10px auto 0;width:70%;max-width:260px;border-radius:8px;background:#e4e2f1;overflow:hidden}
+.mic.cd{font-size:32px;font-weight:700;line-height:1}
+#cdbar{display:none;height:8px;margin:8px auto 0;width:70%;max-width:260px;border-radius:8px;background:#e4e2f1;overflow:hidden}
 #cdbar i{display:block;height:100%;width:100%;background:var(--berry)}
 #dbg{font-size:16px;font-weight:500;color:var(--mute);min-height:22px;margin-top:6px}
 #next{display:none}
+#s-lesson.reserve #dock{min-height:200px}
+#dbgp{display:none;position:fixed;inset:0;background:rgba(38,37,82,.6);z-index:99;align-items:center;justify-content:center;padding:16px}
+.dbgb{background:#fff;border-radius:20px;padding:14px;max-width:560px;width:100%;max-height:90vh;overflow:auto}
+.dbgb pre{font:12px/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;margin:8px 0;text-align:left}
 #sheet{position:absolute;left:0;right:0;bottom:0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));background:var(--okbg);border-radius:26px 26px 0 0;transform:translateY(110%);transition:transform .25s ease-out;z-index:20}
 #sheet.on{transform:none}
 #sheet.soft{background:var(--softbg)}
@@ -360,6 +364,7 @@ h1{font-size:32px;line-height:1.1;margin:6px 0 4px}
   </div>
 </div>
 
+<div id="dbgp"></div>
 <script>
 const $ = id => document.getElementById(id);
 const L = (de, fr) => ({de, fr});
@@ -367,6 +372,7 @@ const TAG = {de: "de-DE", fr: "fr-FR"};
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const LOG = [], lg = m => { LOG.push((performance.now() / 1000).toFixed(1) + " " + m); if (LOG.length > 80) LOG.shift(); };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 let me = "de", target = "fr";
@@ -428,13 +434,14 @@ const voiceFor = lang => {
   return v.find(x => FEM.test(x.name) && !MAN.test(x.name)) || v.find(x => !MAN.test(x.name)) || v[0];
 };
 const say = (text, lang, done) => {
-  const id = ++sayId; let fired = false;
+  const id = ++sayId; let fired = false; lg("tts " + text.slice(0, 16));
   const fin = () => { if (fired || id !== sayId) return; fired = true; if (done) done(); };
   try {
     const s = window.speechSynthesis; if (!s) throw 0;
-    s.cancel(); const u = new SpeechSynthesisUtterance(text);
+    if (s.speaking || s.pending) s.cancel();
+    const u = new SpeechSynthesisUtterance(text);
     const vo = voiceFor(lang); if (vo) u.voice = vo;
-    u.lang = TAG[lang]; u.rate = 0.85; u.pitch = 1.15; u.onend = fin; u.onerror = fin; s.speak(u);
+    u.lang = TAG[lang]; u.rate = 0.85; u.pitch = 1.15; u.onend = () => { lg("tts end"); fin(); }; u.onerror = () => { lg("tts error"); fin(); }; s.speak(u);
   } catch (e) {}
   if (done) setTimeout(fin, 1500 + text.length * 110);
 };
@@ -834,16 +841,17 @@ function resetUI() {
 function startLesson(l) {
   const pr = player.lessons[l.id];
   run = {pts: 0, combo: 0, maxCombo: 0, ok: 0, ex: 0, first: 0, goal: pr ? pr.last : 0};
-  cur = {l, items: l.build(), idx: 0}; told = false;
+  cur = {l, items: l.build(), idx: 0}; told = false; manualMic = false; deadStreak = 0;
   $("pts").textContent = "⭐ 0"; $("combo").style.display = "none"; goalText();
   show("s-lesson"); nextItem();
 }
 $("l-x").onclick = () => { resetUI(); renderPath(); show("s-path"); };
 const setProg = (frac = 0) => { $("pg").style.width = Math.round(100 * (cur.idx - 1 + frac) / cur.items.length) + "%"; };
 function nextItem() {
-  resetUI(); $("t-ear").style.display = "none";
+  resetUI(); $("t-ear").style.display = "none"; if (exRO) { exRO.disconnect(); exRO = null; }
   if (cur.idx >= cur.items.length) return finishLesson();
   const it = cur.items[cur.idx++]; setProg();
+  $("s-lesson").classList.toggle("reserve", !!SR && ["say", "recall", "scene", "quiz", "adv"].includes(it.t));
   ({new: renderNew, pick: renderPick, match: renderMatch, say: renderSay, recall: renderRecall, info: renderInfo, quiz: renderQuiz, scene: runScene, adv: runAdv})[it.t](it);
 }
 function finishLesson() {
@@ -1061,7 +1069,9 @@ function renderQuiz(it) {
 }
 
 /* ---------- Gespräche ---------- */
-const exScroll = () => { const e = $("ex"); e.scrollTop = e.scrollHeight; };
+let exRO = null;
+const exScroll = () => { const e = $("ex"); e.scrollTop = e.scrollHeight; requestAnimationFrame(() => { e.scrollTop = e.scrollHeight; }); };
+function watchEx() { if (exRO) exRO.disconnect(); if (window.ResizeObserver) { exRO = new ResizeObserver(exScroll); exRO.observe($("ex")); } }
 function addMsg(s, line, tr) {
   const m = document.createElement("div");
   m.className = "m" + (s.rep || s.w === K ? " me" : "");
@@ -1072,7 +1082,7 @@ function addMsg(s, line, tr) {
 function runScene({i}) {
   steps = JSON.parse(JSON.stringify(SCENES[i])); si = 0; lastLine = "";
   $("ex").innerHTML = '<div id="chat"></div>'; $("t-ear").style.display = "block";
-  step();
+  watchEx(); step();
 }
 function step() {
   const s = steps[si], opts = $("opts"), n = $("next");
@@ -1214,6 +1224,17 @@ function runAdv({room: rid}) {
   })();
 }
 
+/* Protokoll für die Fehlersuche: 5x schnell auf die Punkte tippen */
+(() => {
+  let n = 0, t = 0;
+  $("score").addEventListener("click", () => {
+    const now = Date.now(); n = now - t < 1500 ? n + 1 : 1; t = now;
+    if (n < 5) return; n = 0;
+    const d = $("dbgp"); d.innerHTML = `<div class="dbgb"><b>Protokoll</b><pre>${LOG.slice(-45).join("\n")}</pre><button class="btn ghost" id="dbgx">Schließen</button></div>`;
+    d.style.display = "flex"; $("dbgx").onclick = () => { d.style.display = "none"; };
+  });
+})();
+
 /* ---------- Spracherkennung ---------- */
 const SECS = 10;
 function cdUI(my, finish) {
@@ -1253,13 +1274,13 @@ const score = (exp, heard) => {
 };
 /* Aufnahme beenden: erst sanft stoppen und warten, bis die Erkennung wirklich zu Ende ist.
    Eine neue Aufnahme startet erst danach. Zu frühes Neustarten war der Grund, warum es nur beim ersten Mal ging. */
-let lastEnd = 0, relP = Promise.resolve(), deadStreak = 0, manualMic = false, freshSR = true, sharedSR = null;
+let lastEnd = 0, relP = Promise.resolve(), deadStreak = 0, manualMic = false, freshSR = false, sharedSR = null;
 P.mic = L("Tippe aufs Mikrofon!", "Touche le micro !");
 function releaseRec(r) {
   return new Promise(res => {
     if (!r || r._ended) { res(); return; }
     let fin = false; const f = () => { if (fin) return; fin = true; lastEnd = Date.now(); res(); };
-    r.onresult = r.onerror = r.onstart = r.onspeechstart = r.onsoundstart = null; r.onend = f;
+    r.onresult = r.onerror = r.onstart = r.onspeechstart = r.onsoundstart = r.onaudiostart = null; r.onend = f;
     try { r.stop(); } catch (e) { f(); return; }
     setTimeout(f, 1500);
   });
@@ -1268,12 +1289,13 @@ function stopRec() { const r = rec; rec = null; lid++; clearInterval(cdT); if (r
 
 function cdListen(o, my, manual) {
   stopRec(); if (my !== token) return;
-  const sid = ++lid;
+  const sid = ++lid; lg("listen" + (manual ? " (tap)" : "") + (freshSR ? " new" : " shared"));
   let done = false, stopping = false, base = "", last = "", best = {i: -1, s: 0, l: 0}, grace = null, quiet = null, inst = null, boots = 0, t0 = Date.now(), everStarted = false, heard = 0;
   const live = () => lid === sid && !done && my === token;
   const drop = () => { const r = inst; inst = null; rec = null; if (r) relP = Promise.all([relP, releaseRec(r)]); };
   const end = ok => {
     if (done) return; done = true; clearTimeout(grace); clearTimeout(quiet); drop(); cdStop();
+    lg("round " + (ok ? "ok" : "fail") + " heard=" + heard);
     if (ok) { deadStreak = 0; o.pass(best.i); return; }
     if (!everStarted && !manual) { fallback("nicht gestartet"); return; }
     /* Gestartet, aber nichts gehört: beim nächsten Mal anders starten; nach zwei toten Runden nur noch per Tipp aufs Mikrofon */
@@ -1287,7 +1309,7 @@ function cdListen(o, my, manual) {
     grace = setTimeout(() => end(best.s >= o.thr), 700);
   };
   function fallback(err) {
-    done = true; clearTimeout(grace); clearTimeout(quiet); drop(); cdStop();
+    lg("tap-mode " + err); done = true; clearTimeout(grace); clearTimeout(quiet); drop(); cdStop();
     if (manual) { $("dbg").textContent = "⚠ " + err; o.fail(); return; }
     const mic = $("mic"); mic.style.display = "block"; mic.classList.add("wait"); mic.onclick = () => cdListen(o, my, true);
     hint(P.mic); $("dbg").textContent = "👆 🎤" + (err ? " (" + err + ")" : "");
@@ -1298,15 +1320,16 @@ function cdListen(o, my, manual) {
     boots++;
     const r = inst = rec = (freshSR ? new SR() : (sharedSR = sharedSR || new SR())); r._ended = false; let started = false;
     r.lang = TAG[target]; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
-    r.onstart = () => { started = true; everStarted = true; if (live() && inst === r) $("dbg").textContent = "🎙 …" + (boots > 1 ? " (" + boots + ")" : ""); };
-    r.onspeechstart = () => { heard++; if (live() && inst === r) $("dbg").textContent = "🗣"; };
-    r.onsoundstart = () => { heard++; };
+    r.onaudiostart = () => lg("audio");
+    r.onstart = () => { lg("start"); started = true; everStarted = true; if (live() && inst === r) $("dbg").textContent = "🎙 …" + (boots > 1 ? " (" + boots + ")" : ""); };
+    r.onspeechstart = () => { heard++; lg("speech"); if (live() && inst === r) $("dbg").textContent = "🗣"; };
+    r.onsoundstart = () => { heard++; lg("sound"); };
     r.onresult = e => {
       if (!live() || inst !== r) return;
       heard++;
       const rs = Array.from(e.results);
       last = rs.map(x => x[0].transcript).join(" ");
-      const full = (base + " " + last).trim();
+      const full = (base + " " + last).trim(); lg("result " + full.slice(0, 24));
       $("dbg").textContent = "👂 " + full;
       const prev = (base + " " + rs.slice(0, -1).map(x => x[0].transcript).join(" ")).trim();
       const texts = [full, ...Array.from(rs[rs.length - 1]).slice(1).map(a => (prev + " " + a.transcript).trim())];
@@ -1319,12 +1342,13 @@ function cdListen(o, my, manual) {
       else if (best.s >= o.thr) { if (o.hl) o.hl(best.i); quiet = setTimeout(() => end(true), 1800); }
     };
     r.onerror = e => {
+      lg("err " + e.error);
       if (!live() || inst !== r) return;
       if (/not-allowed|service-not-allowed|language-not-supported/.test(e.error)) { fallback(e.error); return; }
       if (e.error !== "aborted" && e.error !== "no-speech") $("dbg").textContent = "⚠ " + e.error;
     };
     r.onend = () => {
-      r._ended = true; lastEnd = Date.now();
+      r._ended = true; lastEnd = Date.now(); lg("end");
       if (!live() || inst !== r) return;
       base = (base + " " + last).trim(); last = ""; inst = null; rec = null;
       if (!stopping && boots < 8 && Date.now() - t0 < SECS * 1000 - 800) setTimeout(boot, 450);
