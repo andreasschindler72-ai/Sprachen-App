@@ -197,6 +197,12 @@ h1{font-size:32px;line-height:1.1;margin:6px 0 4px}
 .prog i{display:block;height:100%;width:0;border-radius:10px;background:var(--green);transition:width .4s;position:relative}
 .prog i::after{content:"";position:absolute;left:8px;right:8px;top:4px;height:4px;border-radius:3px;background:rgba(255,255,255,.4)}
 #combo{color:#e8590c;display:none}
+.mtg{display:flex;align-items:center;gap:6px;border:3px solid var(--line);border-bottom-width:5px;border-radius:20px;background:#fff;padding:3px 8px 3px 8px;flex:none;height:40px}
+.mtg span{font-size:18px;line-height:1}
+.mtg .kn{display:block;width:34px;height:20px;border-radius:12px;background:#cfd0e0;position:relative;transition:background .2s}
+.mtg .kn::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.mtg.on .kn{background:var(--green)}
+.mtg.on .kn::after{left:16px}
 .plus{position:absolute;right:22px;top:50px;font-weight:700;font-size:24px;color:var(--green-d);animation:plus 1.1s ease-out forwards;pointer-events:none;z-index:5}
 @keyframes plus{from{opacity:0;transform:translateY(10px)}20%{opacity:1}to{opacity:0;transform:translateY(-28px)}}
 #goal{max-width:600px;width:100%;margin:0 auto;padding:0 16px 4px;font-size:14px;font-weight:600;color:var(--mute);text-align:center}
@@ -289,7 +295,7 @@ h1{font-size:32px;line-height:1.1;margin:6px 0 4px}
 .dot{display:inline-block;width:.9em;height:.9em;border-radius:50%;vertical-align:middle;box-shadow:inset 0 -.08em 0 rgba(0,0,0,.18),0 0 0 .035em rgba(38,37,82,.25)}
 .num{display:inline-flex;flex-direction:column;align-items:center;line-height:1}
 .num b{font-size:.62em;color:var(--vio-d)}
-.num span{font-size:.15em;color:var(--sun-d);letter-spacing:.12em;line-height:1.15;min-height:2.4em;margin-top:.5em}
+.num span{font-size:.15em;color:var(--sun-d);letter-spacing:.12em;line-height:1.15;margin-top:.5em}
 #pk{--r:3;--ch:clamp(64px,calc((100vh - 340px)/var(--r) - 12px),150px);--ch:clamp(64px,calc((100dvh - 340px)/var(--r) - 12px),150px);gap:12px}
 @media (min-aspect-ratio:5/4){#pk{grid-template-columns:repeat(3,1fr)}}
 #pk .card{height:var(--ch);min-height:0;padding:0;font-size:calc(var(--ch)*.58);display:flex;align-items:center;justify-content:center}
@@ -316,7 +322,7 @@ h1{font-size:32px;line-height:1.1;margin:6px 0 4px}
 .qb.shake{animation:sh .4s}
 .bub-t u{display:inline-block;border-bottom:3px solid var(--ink);min-width:60px}
 </style>
-  <div id="l-top"><button class="xb" id="l-x" aria-label="Schließen">✕</button><div class="prog"><i id="pg"></i></div><div class="pill" id="score"><span id="pts">⭐ 0</span><span id="combo"></span></div><button class="ib" id="t-ear" style="display:none;width:42px;height:42px;font-size:19px" aria-label="Nochmal hören">🔁</button></div>
+  <div id="l-top"><button class="xb" id="l-x" aria-label="Schließen">✕</button><div class="prog"><i id="pg"></i></div><div class="pill" id="score"><span id="pts">⭐ 0</span><span id="combo"></span></div><button class="mtg on" id="mtg" aria-label="Mikrofon an oder aus" role="switch"><span>🎤</span><i class="kn"></i></button><button class="ib" id="t-ear" style="display:none;width:42px;height:42px;font-size:19px" aria-label="Nochmal hören">🔁</button></div>
   <div id="goal"></div>
   <div id="ex"></div>
   <div id="dock">
@@ -375,8 +381,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const LOG = [], lg = m => { LOG.push((performance.now() / 1000).toFixed(1) + " " + m); if (LOG.length > 80) LOG.shift(); };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let speechOn = true;
+let speechOn = true, lastO = null;
 const canSpeak = () => !!SR && speechOn;
+function updMic() {
+  const b = $("mtg"); b.style.display = SR ? "flex" : "none"; b.classList.toggle("on", speechOn); b.setAttribute("aria-checked", String(speechOn));
+  const t = $("st-mic"); if (t) t.textContent = SR ? (speechOn ? T.micon[me] : T.micoff[me]) : "🎤 ✖";
+}
 const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 let me = "de", target = "fr";
 let token = 0, sayId = 0, rec = null, lid = 0, cdT = null, told = false;
@@ -395,7 +405,7 @@ const MAS = {
 const innerSvg = s => s.replace(/<svg[^>]*>|<\/svg>/g, "");
 const LOLA_FULL = `<svg viewBox="0 0 100 140" aria-hidden="true"><ellipse cx="50" cy="118" rx="24" ry="20" fill="#ffc2da"/><ellipse cx="50" cy="122" rx="13" ry="12" fill="#ffe6f0"/><ellipse cx="34" cy="136" rx="12" ry="6" fill="#ffa6c9"/><ellipse cx="66" cy="136" rx="12" ry="6" fill="#ffa6c9"/><circle cx="76" cy="124" r="8" fill="#fff"/>${innerSvg(MAS.lola)}</svg>`;
 /* Bilder: Emoji, Farbpunkt ("#...") oder Zahl mit Punkten ("n:3") */
-const numIco = n => `<span class="num"><b>${n}</b><span>${"●".repeat(Math.min(n, 5))}<br>${"●".repeat(Math.max(0, n - 5))}</span></span>`;
+const numIco = n => { const rows = []; for (let i = 0; i < n; i += 5) rows.push("●".repeat(Math.min(5, n - i))); return `<span class="num"><b>${n}</b><span style="min-height:${Math.max(2, rows.length) * 1.15}em">${rows.join("<br>")}</span></span>`; };
 const ico = e => e[0] === "#" ? `<i class="dot" style="background:${e}"></i>` : e.slice(0, 2) === "n:" ? numIco(+e.slice(2)) : e;
 const O = "lola", B = "bruno", K = "kid";
 const KC = ["#ff5c8d", "#43a3ff", "#8a6bff", "#3fc464", "#ff9f5a", "#2fc4c4"];
@@ -461,6 +471,7 @@ const SETS = {
   food: {q: Q, rq: RQ, w: [W("🍎", "der Apfel", "la pomme"), W("🍌", "die Banane", "la banane"), W("🍞", "das Brot", "le pain"), W("🧀", "der Käse", "le fromage"), W("🍓", "die Erdbeere", "la fraise"), W("🍇", "die Trauben", "le raisin"), W("🍕", "die Pizza", "la pizza"), W("🍪", "der Keks", "le biscuit"), W("🍦", "das Eis", "la glace")]},
   colors: {noGender: 1, q: QZ, rq: L("Welche Farbe ist das?", "Quelle couleur est-ce ?"), w: [W("#f04b4b", "Rot", "le rouge"), W("#3d8bff", "Blau", "le bleu"), W("#ffd23d", "Gelb", "le jaune"), W("#3fc464", "Grün", "le vert"), W("#ff9a3d", "Orange", "l’orange"), W("#9b6bff", "Lila", "le violet"), W("#ff8fc0", "Rosa", "le rose"), W("#2b2b3a", "Schwarz", "le noir"), W("#ffffff", "Weiß", "le blanc"), W("#a56a3a", "Braun", "le marron")]},
   numbers: {noGender: 1, q: QZ, rq: L("Welche Zahl ist das?", "Quel nombre est-ce ?"), w: [W("n:1", "eins", "un"), W("n:2", "zwei", "deux"), W("n:3", "drei", "trois"), W("n:4", "vier", "quatre"), W("n:5", "fünf", "cinq"), W("n:6", "sechs", "six"), W("n:7", "sieben", "sept"), W("n:8", "acht", "huit"), W("n:9", "neun", "neuf"), W("n:10", "zehn", "dix")]},
+  count: {noGender: 1, noPool: 1, q: QZ, rq: L("Welche Zahl ist das?", "Quel nombre est-ce ?"), w: [W("n:11", "elf", "onze"), W("n:12", "zwölf", "douze"), W("n:13", "dreizehn", "treize"), W("n:14", "vierzehn", "quatorze"), W("n:15", "fünfzehn", "quinze"), W("n:16", "sechzehn", "seize"), W("n:17", "siebzehn", "dix-sept"), W("n:18", "achtzehn", "dix-huit"), W("n:19", "neunzehn", "dix-neuf"), W("n:20", "zwanzig", "vingt")]},
   body: {q: Q, rq: RQ, w: [W("👁️", "das Auge", "l’œil"), W("👂", "das Ohr", "l’oreille"), W("👃", "die Nase", "le nez"), W("👄", "der Mund", "la bouche"), W("✋", "die Hand", "la main"), W("💪", "der Arm", "le bras"), W("👣", "der Fuß", "le pied"), W("👅", "die Zunge", "la langue"), W("❤️", "das Herz", "le cœur")]},
   clothes: {q: Q, rq: RQ, w: [W("👕", "das T-Shirt", "le t-shirt"), W("👖", "die Hose", "le pantalon"), W("👗", "das Kleid", "la robe"), W("👟", "der Schuh", "la chaussure"), W("👒", "der Hut", "le chapeau"), W("👓", "die Brille", "les lunettes"), W("👔", "das Hemd", "la chemise"), W("🎒", "der Rucksack", "le sac à dos")]},
   family: {q: Q, rq: L("Wer ist das?", "Qui est-ce ?"), w: [W("👩", "die Mama", "maman"), W("👨", "der Papa", "papa"), W("👶", "das Baby", "le bébé"), W("👵", "die Oma", "mamie"), W("👴", "der Opa", "papi"), W("👦", "der Junge", "le garçon"), W("👧", "das Mädchen", "la fille"), W("👪", "die Familie", "la famille")]},
@@ -695,6 +706,7 @@ const LESSONS = [
   {id: "pets", sec: SEC.a, ic: "🐾", c: "#ff9f5a", cd: "#d97a33", t: L("Haustiere", "Animaux"), build: wordLesson(SETS.pets)},
   {id: "colors", sec: SEC.a, ic: "🎨", c: "#2fc4c4", cd: "#1c9e9e", t: L("Farben", "Couleurs"), build: wordLesson(SETS.colors, [{t: "scene", i: 2}])},
   {id: "numbers", sec: SEC.a, ic: "🔢", c: "#43a3ff", cd: "#2680d9", t: L("Zahlen", "Nombres"), build: wordLesson(SETS.numbers)},
+  {id: "count", sec: SEC.a, ic: "🔢", c: "#2fc4c4", cd: "#1c9e9e", t: L("Zählen 1–20", "Compter 1–20"), build: () => [...SETS.numbers.w, ...SETS.count.w].map(w => ({t: "say", w}))},
   {id: "body", sec: SEC.b, ic: "👃", c: "#ff7aa2", cd: "#d0446f", t: L("Körper", "Le corps"), build: wordLesson(SETS.body)},
   {id: "clothes", sec: SEC.b, ic: "👕", c: "#8a6bff", cd: "#6746de", t: L("Kleidung", "Vêtements"), build: wordLesson(SETS.clothes)},
   {id: "family", sec: SEC.b, ic: "👪", c: "#3fc464", cd: "#27a04a", t: L("Familie", "La famille"), build: wordLesson(SETS.family)},
@@ -801,8 +813,7 @@ $("p-stat").onclick = () => {
     const pr = p.lessons[l.id];
     return `<div class="lrow"><div class="li">${l.ic}</div><div class="lb"><div>${l.t[me]}</div><div class="lbar"><i class="bb2" style="width:${pr ? 100 * pr.best / mx : 0}%"></i><i class="ll" style="width:${pr ? 100 * pr.last / mx : 0}%"></i></div></div><div class="lv">${pr ? `${pr.last} / 🏆 ${pr.best}` : "–"}</div></div>`;
   }).join("");
-  const micT = () => { $("st-mic").textContent = SR ? (speechOn ? T.micon[me] : T.micoff[me]) : "🎤 ✖"; };
-  micT(); $("st-mic").onclick = () => { if (!SR) return; speechOn = !speechOn; deadStreak = 0; tapDead = 0; manualMic = false; micT(); };
+  updMic(); $("st-mic").onclick = () => setSpeech(!speechOn);
   $("st-close").textContent = T.close[me]; $("st-close").onclick = closeDrawers;
   $("st-reset").textContent = T.reset[me];
   $("scrim").classList.add("on"); $("ssheet").classList.add("on");
@@ -976,7 +987,7 @@ function renderSay({w}) {
   const done = (base, first) => sheetOk(w, {auto: true, pts: win(base, first)});
   const soft = () => { lose(); showSheet({kind: "soft", title: T.later[me], sub: meaning(w), speech: [[w[target], target]]}); };
   if (!canSpeak()) {
-    const first = !told; told = true; hint(first ? P.rep : null);
+    const first = false; told = true;
     say(w[target], target, () => { if (first) say(P.rep[me], me); });
     const n = $("next"); n.style.display = "block"; n.textContent = T.said[me]; n.onclick = () => done(5, false); return;
   }
@@ -988,7 +999,7 @@ function renderSay({w}) {
   };
   say(w[target], target, () => {
     if (my !== token) return;
-    const first = !told; told = true; hint(first ? P.rep : null);
+    const first = false; told = true;
     if (first) say(P.rep[me], me, go); else go();
   });
 }
@@ -1013,7 +1024,6 @@ function renderRecall({w, set}) {
       hint(P.again); say(qt(target), target, () => { if (my === token) go(); });
     }
   };
-  hint(P.rep);
   say(qt(target), target, () => { if (my === token) go(); });
 }
 
@@ -1055,7 +1065,7 @@ function renderQuiz(it) {
         let n = win(wrong === 0 ? 10 : wrong === 1 ? 5 : 2, wrong === 0);
         await sayP(full, target); if (!alive()) return;
         if (canSpeak()) {
-          const first = !told; told = true; hint(first ? P.rep : null);
+          const first = false; told = true;
           if (first) { await sayP(P.rep[me], me); if (!alive()) return; }
           await sleep(400); if (!alive()) return;
           const ok = await new Promise(res => cdListen({c: [full], thr: 0.5, strong: 0.8, pass: () => res(true), fail: () => res(false), skip: () => res(false)}, my));
@@ -1133,7 +1143,7 @@ function step() {
     say(line, target, () => setTimeout(() => { if (my === token) go(); }, 700)); return;
   }
   if (!canSpeak()) {
-    const first = !told; told = true; hint(first ? P.rep : null);
+    const first = false; told = true;
     say(line, target, () => { if (first) say(P.rep[me], me); });
     n.style.display = "block"; n.textContent = "▶"; return;
   }
@@ -1149,7 +1159,7 @@ function step() {
   };
   say(line, target, () => {
     if (my !== token) return;
-    const first = !told; told = true; hint(first ? P.rep : null);
+    const first = false; told = true;
     if (first) say(P.rep[me], me, go2); else go2();
   });
 }
@@ -1213,7 +1223,7 @@ function runAdv({room: rid}) {
     }
     let n = win(wrongT === 0 ? 10 : 5, wrongT === 0);
     if (canSpeak()) {
-      const first = !told; told = true; hint(first ? P.rep : null);
+      const first = false; told = true;
       if (first) { await sayP(P.rep[me], me); if (!alive()) return; }
       await sleep(400);
       const ok = await new Promise(res => cdListen({c: [w[target]], thr: 0.5, strong: 0.8, pass: () => res(true), fail: () => res(false), skip: () => res(false)}, my));
@@ -1279,6 +1289,26 @@ const score = (exp, heard) => {
   const nm = norm(name()), e = norm(exp).filter(w => !nm.includes(w)), h = norm(heard);
   return e.length ? e.filter(w => h.some(x => near(w, x))).length / e.length : 1;
 };
+/* Mikrofon an/aus – auch mitten in einer Übung */
+function setSpeech(on) {
+  if (!SR) return;
+  speechOn = on; deadStreak = 0; tapDead = 0; manualMic = false; updMic(); lg("speech " + (on ? "on" : "off") + " (switch)");
+  if (!cur || !$("s-lesson").classList.contains("on") || $("sheet").classList.contains("on")) return;
+  const it = cur.items[cur.idx - 1]; if (!it) return;
+  if (!on) {
+    if (lastO && lastO.my === token) { stopRec(); cdStop(); noMic(lastO.o); }
+  } else if (lastO && lastO.my === token) {
+    $("next").style.display = "none"; $("hint").style.display = "none"; cdListen(lastO.o, lastO.my, true);
+  } else if (it.t === "say" || it.t === "recall") { cur.idx--; nextItem(); }
+  else if (it.t === "scene" && steps[si] && steps[si].rep) { $("chat").lastChild.remove(); step(); }
+}
+function noMic(o) {
+  hint(P.nomic); $("dbg").textContent = "🎤 ✖";
+  if (o.skip) { const n = $("next"); n.style.display = "block"; n.textContent = T.said[me]; n.onclick = o.skip; } else o.fail();
+}
+$("mtg").onclick = () => setSpeech(!speechOn);
+updMic();
+
 /* Aufnahme beenden: erst sanft stoppen und warten, bis die Erkennung wirklich zu Ende ist.
    Eine neue Aufnahme startet erst danach. Zu frühes Neustarten war der Grund, warum es nur beim ersten Mal ging. */
 let gum = null, tapDead = 0;
@@ -1299,6 +1329,8 @@ function stopRec() { const r = rec; rec = null; lid++; clearInterval(cdT); if (r
 
 function cdListen(o, my, manual) {
   stopRec(); if (my !== token) return;
+  lastO = {o, my};
+  if (!speechOn) { noMic(o); return; }
   const sid = ++lid; lg("listen" + (manual ? " (tap)" : "") + (freshSR ? " new" : " shared"));
   let done = false, stopping = false, base = "", last = "", best = {i: -1, s: 0, l: 0}, grace = null, quiet = null, inst = null, boots = 0, t0 = Date.now(), everStarted = false, heard = 0;
   const live = () => lid === sid && !done && my === token;
@@ -1312,9 +1344,8 @@ function cdListen(o, my, manual) {
     if (everStarted && heard === 0) {
       deadStreak++; freshSR = !freshSR;
       if (manual && ++tapDead >= 2) {   /* auch nach Tippen kommt kein Ton: Sprechen aus, Übung geht per ✓ weiter */
-        speechOn = false; lg("speech off");
-        hint(P.nomic); $("dbg").textContent = "🎤 ✖";
-        if (o.skip) { const n = $("next"); n.style.display = "block"; n.textContent = T.said[me]; n.onclick = o.skip; } else o.fail();
+        speechOn = false; lg("speech off"); updMic();
+        noMic(o);
         return;
       }
       if (deadStreak >= 2 && !manual) { manualMic = true; fallback("kein Ton"); return; }
