@@ -1251,42 +1251,54 @@ const score = (exp, heard) => {
   const nm = norm(name()), e = norm(exp).filter(w => !nm.includes(w)), h = norm(heard);
   return e.length ? e.filter(w => h.some(x => near(w, x))).length / e.length : 1;
 };
-function stopRec() { try { rec && rec.abort(); } catch (e) {} lid++; rec = null; clearInterval(cdT); }
+/* Aufnahme beenden: erst sanft stoppen und warten, bis die Erkennung wirklich zu Ende ist.
+   Eine neue Aufnahme startet erst danach. Zu frühes Neustarten war der Grund, warum es nur beim ersten Mal ging. */
+let lastEnd = 0, relP = Promise.resolve();
+function releaseRec(r) {
+  return new Promise(res => {
+    if (!r || r._ended) { res(); return; }
+    let fin = false; const f = () => { if (fin) return; fin = true; lastEnd = Date.now(); res(); };
+    r.onresult = r.onerror = r.onstart = r.onspeechstart = null; r.onend = f;
+    try { r.stop(); } catch (e) { f(); return; }
+    setTimeout(f, 1500);
+  });
+}
+function stopRec() { const r = rec; rec = null; lid++; clearInterval(cdT); if (r) relP = Promise.all([relP, releaseRec(r)]); }
 
-/* Jede Aufnahme bekommt bei Bedarf eine frische Erkennung: endet sie zu früh
-   oder startet nicht, wird sie neu gestartet, solange der Countdown läuft. */
 function cdListen(o, my, manual) {
   stopRec(); if (my !== token) return;
-  const sid = ++lid, t0 = Date.now();
-  let done = false, base = "", last = "", best = {i: -1, s: 0, l: 0}, grace = null, quiet = null, inst = null, boots = 0;
+  const sid = ++lid;
+  let done = false, stopping = false, base = "", last = "", best = {i: -1, s: 0, l: 0}, grace = null, quiet = null, inst = null, boots = 0, t0 = Date.now(), everStarted = false, heard = 0;
   const live = () => lid === sid && !done && my === token;
+  const drop = () => { const r = inst; inst = null; rec = null; if (r) relP = Promise.all([relP, releaseRec(r)]); };
   const end = ok => {
-    if (done) return; done = true; clearTimeout(grace); clearTimeout(quiet);
-    try { inst && inst.abort(); } catch (e) {}
-    cdStop();
-    if (ok) o.pass(best.i); else o.fail();
+    if (done) return; done = true; clearTimeout(grace); clearTimeout(quiet); drop(); cdStop();
+    if (ok) { o.pass(best.i); return; }
+    if (!everStarted && !manual) { fallback("nicht gestartet"); return; }
+    o.fail();
   };
   const timeUp = () => {
-    if (done) return; $("mic").textContent = "…";
+    if (done) return; stopping = true; $("mic").textContent = "…";
     try { inst && inst.stop(); } catch (e) {}
     grace = setTimeout(() => end(best.s >= o.thr), 700);
   };
-  const fallback = err => {
-    done = true; try { inst && inst.abort(); } catch (x) {}
-    cdStop();
+  function fallback(err) {
+    done = true; clearTimeout(grace); clearTimeout(quiet); drop(); cdStop();
     if (manual) { $("dbg").textContent = "⚠ " + err; o.fail(); return; }
     const mic = $("mic"); mic.style.display = "block"; mic.classList.add("wait"); mic.onclick = () => cdListen(o, my, true);
-    $("dbg").textContent = "👆 🎤";
+    $("dbg").textContent = "👆 🎤 (" + err + ")";
     if (o.skip) { const n = $("next"); n.style.display = "block"; n.textContent = T.said[me]; n.onclick = o.skip; }
-  };
+  }
   function boot() {
-    if (!live()) return;
+    if (!live() || stopping) return;
+    boots++;
     const r = inst = rec = new SR(); let started = false;
     r.lang = TAG[target]; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
-    r.onstart = () => { started = true; if (live() && inst === r) $("dbg").textContent = "🎙 …"; };
-    r.onspeechstart = () => { if (live() && inst === r) $("dbg").textContent = "🗣"; };
+    r.onstart = () => { started = true; everStarted = true; if (live() && inst === r) $("dbg").textContent = "🎙 …" + (boots > 1 ? " (" + boots + ")" : ""); };
+    r.onspeechstart = () => { heard++; if (live() && inst === r) $("dbg").textContent = "🗣"; };
     r.onresult = e => {
       if (!live() || inst !== r) return;
+      heard++;
       const rs = Array.from(e.results);
       last = rs.map(x => x[0].transcript).join(" ");
       const full = (base + " " + last).trim();
@@ -1307,15 +1319,24 @@ function cdListen(o, my, manual) {
       if (e.error !== "aborted" && e.error !== "no-speech") $("dbg").textContent = "⚠ " + e.error;
     };
     r.onend = () => {
+      r._ended = true; lastEnd = Date.now();
       if (!live() || inst !== r) return;
-      base = (base + " " + last).trim(); last = "";
-      if (Date.now() - t0 < SECS * 1000 - 500) setTimeout(boot, 250);
+      base = (base + " " + last).trim(); last = ""; inst = null; rec = null;
+      if (!stopping && boots < 8 && Date.now() - t0 < SECS * 1000 - 800) setTimeout(boot, 450);
     };
-    try { r.start(); } catch (x) { if (boots++ < 3) setTimeout(boot, 350); else end(best.s >= o.thr); return; }
-    setTimeout(() => { if (live() && inst === r && !started && boots++ < 3) { try { r.abort(); } catch (x) {} boot(); } }, 2200);
+    try { r.start(); } catch (x) { r._ended = true; if (boots < 4) setTimeout(boot, 500); return; }
+    /* Startet die Erkennung nicht, wird sie sauber beendet und einmal neu gestartet */
+    setTimeout(() => {
+      if (live() && inst === r && !started && !r._ended && boots < 3) { drop(); relP.then(() => { if (live()) boot(); }); }
+    }, 3000);
   }
-  try { window.speechSynthesis.cancel(); } catch (x) {}
-  boot(); cdUI(my, timeUp);
+  (async () => {
+    await relP; if (!live()) return;
+    const gap = 700 - (Date.now() - lastEnd); if (gap > 0) await sleep(gap);
+    for (let i = 0; i < 14 && live(); i++) { try { if (!window.speechSynthesis.speaking) break; } catch (e) { break; } await sleep(150); }
+    if (!live()) return;
+    t0 = Date.now(); boot(); cdUI(my, timeUp);
+  })();
 }
 </script>
 </body>
