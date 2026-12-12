@@ -182,7 +182,8 @@ h1{font-size:32px;line-height:1.1;margin:6px 0 4px}
       <div class="box"><b id="st-acc"></b><small id="st-accl"></small></div><div class="box"><b id="st-str"></b><small id="st-strl"></small></div>
     </div>
     <div id="st-list"></div>
-    <button class="btn ghost" id="st-close" style="margin-top:14px"></button>
+    <button class="btn ghost" id="st-mic" style="margin-top:14px"></button>
+    <button class="btn ghost" id="st-close" style="margin-top:10px"></button>
     <button class="reset" id="st-reset"></button>
   </div></div>
 </div>
@@ -374,6 +375,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const LOG = [], lg = m => { LOG.push((performance.now() / 1000).toFixed(1) + " " + m); if (LOG.length > 80) LOG.shift(); };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let speechOn = true;
+const canSpeak = () => !!SR && speechOn;
 const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 let me = "de", target = "fr";
 let token = 0, sayId = 0, rec = null, lid = 0, cdT = null, told = false;
@@ -618,6 +621,8 @@ const artOf = w => {
   return m ? {art: m[1], noun: m[2], w} : null;
 };
 const gPool = () => Object.values(SETS).filter(s => !s.noGender).flatMap(s => s.w).map(artOf).filter(Boolean);
+P.nomic = L("Sag es laut und tippe auf ✓", "Dis-le et touche ✓");
+T.micon = L("🎤 Sprechen: an", "🎤 Parler : oui"); T.micoff = L("🎤 Sprechen: aus", "🎤 Parler : non");
 T.which = L("Welches Wort passt?", "Quel mot va ?"); T.learn = L("Das merken wir uns", "On retient ça");
 T.howmany = L("Wie viele?", "Combien ?"); T.whichq = L("Welche Frage passt?", "Quelle question va ?"); T.who = L("Wer ist gemeint?", "C’est qui ?");
 
@@ -796,6 +801,8 @@ $("p-stat").onclick = () => {
     const pr = p.lessons[l.id];
     return `<div class="lrow"><div class="li">${l.ic}</div><div class="lb"><div>${l.t[me]}</div><div class="lbar"><i class="bb2" style="width:${pr ? 100 * pr.best / mx : 0}%"></i><i class="ll" style="width:${pr ? 100 * pr.last / mx : 0}%"></i></div></div><div class="lv">${pr ? `${pr.last} / 🏆 ${pr.best}` : "–"}</div></div>`;
   }).join("");
+  const micT = () => { $("st-mic").textContent = SR ? (speechOn ? T.micon[me] : T.micoff[me]) : "🎤 ✖"; };
+  micT(); $("st-mic").onclick = () => { if (!SR) return; speechOn = !speechOn; deadStreak = 0; tapDead = 0; manualMic = false; micT(); };
   $("st-close").textContent = T.close[me]; $("st-close").onclick = closeDrawers;
   $("st-reset").textContent = T.reset[me];
   $("scrim").classList.add("on"); $("ssheet").classList.add("on");
@@ -851,7 +858,7 @@ function nextItem() {
   resetUI(); $("t-ear").style.display = "none"; if (exRO) { exRO.disconnect(); exRO = null; }
   if (cur.idx >= cur.items.length) return finishLesson();
   const it = cur.items[cur.idx++]; setProg();
-  $("s-lesson").classList.toggle("reserve", !!SR && ["say", "recall", "scene", "quiz", "adv"].includes(it.t));
+  $("s-lesson").classList.toggle("reserve", canSpeak() && ["say", "recall", "scene", "quiz", "adv"].includes(it.t));
   ({new: renderNew, pick: renderPick, match: renderMatch, say: renderSay, recall: renderRecall, info: renderInfo, quiz: renderQuiz, scene: runScene, adv: runAdv})[it.t](it);
 }
 function finishLesson() {
@@ -968,7 +975,7 @@ function renderSay({w}) {
   const my = token; let att = 0;
   const done = (base, first) => sheetOk(w, {auto: true, pts: win(base, first)});
   const soft = () => { lose(); showSheet({kind: "soft", title: T.later[me], sub: meaning(w), speech: [[w[target], target]]}); };
-  if (!SR) {
+  if (!canSpeak()) {
     const first = !told; told = true; hint(first ? P.rep : null);
     say(w[target], target, () => { if (first) say(P.rep[me], me); });
     const n = $("next"); n.style.display = "block"; n.textContent = T.said[me]; n.onclick = () => done(5, false); return;
@@ -988,7 +995,7 @@ function renderSay({w}) {
 
 /* Aus dem Gedächtnis sagen (Wort ist versteckt) */
 function renderRecall({w, set}) {
-  if (!SR) return renderSay({w});
+  if (!canSpeak()) return renderSay({w});
   const qt = l => set.rq[l];
   $("ex").innerHTML = `<div class="cap">${T.recall[me]}</div><div class="say"><div class="av">${MAS.lola}</div><div class="bub"><div class="bub-t">${qt(target)}</div><div class="bub-s">${qt(me)}</div></div><button class="ib" id="q-ear" aria-label="Nochmal hören">🔊</button></div><div class="nw"><div class="nw-c" style="display:inline-block"><span class="nw-e">${ico(w.e)}</span></div><div class="reveal" id="rv"></div></div>`;
   $("q-ear").onclick = () => say(qt(target), target);
@@ -1047,7 +1054,7 @@ function renderQuiz(it) {
         b.classList.add("ok"); [...$("qo").children].forEach(x => x.disabled = true);
         let n = win(wrong === 0 ? 10 : wrong === 1 ? 5 : 2, wrong === 0);
         await sayP(full, target); if (!alive()) return;
-        if (SR) {
+        if (canSpeak()) {
           const first = !told; told = true; hint(first ? P.rep : null);
           if (first) { await sayP(P.rep[me], me); if (!alive()) return; }
           await sleep(400); if (!alive()) return;
@@ -1104,7 +1111,7 @@ function step() {
       d.innerHTML = `${o.e ? `<span>${o.e}</span>` : ""}${o.t[target]}<small>${o.t[me]}</small>`;
       d.onclick = () => choose(o, false); opts.appendChild(d);
     });
-    if (SR) {
+    if (canSpeak()) {
       const v = {
         c: s.ch.map(x => x.t[target]), thr: 0.6,
         hl: k => [...opts.children].forEach((b, j) => b.classList.toggle("pick", j === k)),
@@ -1125,7 +1132,7 @@ function step() {
     n.style.display = "block"; n.textContent = "▶";
     say(line, target, () => setTimeout(() => { if (my === token) go(); }, 700)); return;
   }
-  if (!SR) {
+  if (!canSpeak()) {
     const first = !told; told = true; hint(first ? P.rep : null);
     say(line, target, () => { if (first) say(P.rep[me], me); });
     n.style.display = "block"; n.textContent = "▶"; return;
@@ -1154,7 +1161,7 @@ function dialogPraise(my, next) {
 }
 $("t-ear").onclick = () => {
   const s = steps[si]; if (!s || !lastLine) return;
-  if (SR && s.rep) { $("chat").lastChild.remove(); step(); } else say(lastLine, target);
+  if (canSpeak() && s.rep) { $("chat").lastChild.remove(); step(); } else say(lastLine, target);
 };
 
 /* ---------- Abenteuer: Lola läuft durch gezeichnete Räume ---------- */
@@ -1205,7 +1212,7 @@ function runAdv({room: rid}) {
       const c = document.createElement("span"); c.className = "carry"; c.style.width = "calc(var(--u)*7)"; c.innerHTML = ART[w.art].svg; lola.appendChild(c);
     }
     let n = win(wrongT === 0 ? 10 : 5, wrongT === 0);
-    if (SR) {
+    if (canSpeak()) {
       const first = !told; told = true; hint(first ? P.rep : null);
       if (first) { await sayP(P.rep[me], me); if (!alive()) return; }
       await sleep(400);
@@ -1274,6 +1281,9 @@ const score = (exp, heard) => {
 };
 /* Aufnahme beenden: erst sanft stoppen und warten, bis die Erkennung wirklich zu Ende ist.
    Eine neue Aufnahme startet erst danach. Zu frühes Neustarten war der Grund, warum es nur beim ersten Mal ging. */
+let gum = null, tapDead = 0;
+async function holdMic() { try { gum = await navigator.mediaDevices.getUserMedia({audio: true}); lg("gum ok"); } catch (e) { lg("gum err " + (e && e.name)); } }
+function dropMic() { if (gum) { gum.getTracks().forEach(t => t.stop()); gum = null; lg("gum off"); } }
 let lastEnd = 0, relP = Promise.resolve(), deadStreak = 0, manualMic = false, freshSR = false, sharedSR = null;
 P.mic = L("Tippe aufs Mikrofon!", "Touche le micro !");
 function releaseRec(r) {
@@ -1292,15 +1302,23 @@ function cdListen(o, my, manual) {
   const sid = ++lid; lg("listen" + (manual ? " (tap)" : "") + (freshSR ? " new" : " shared"));
   let done = false, stopping = false, base = "", last = "", best = {i: -1, s: 0, l: 0}, grace = null, quiet = null, inst = null, boots = 0, t0 = Date.now(), everStarted = false, heard = 0;
   const live = () => lid === sid && !done && my === token;
-  const drop = () => { const r = inst; inst = null; rec = null; if (r) relP = Promise.all([relP, releaseRec(r)]); };
+  const drop = () => { dropMic(); const r = inst; inst = null; rec = null; if (r) relP = Promise.all([relP, releaseRec(r)]); };
   const end = ok => {
     if (done) return; done = true; clearTimeout(grace); clearTimeout(quiet); drop(); cdStop();
     lg("round " + (ok ? "ok" : "fail") + " heard=" + heard);
     if (ok) { deadStreak = 0; o.pass(best.i); return; }
     if (!everStarted && !manual) { fallback("nicht gestartet"); return; }
     /* Gestartet, aber nichts gehört: beim nächsten Mal anders starten; nach zwei toten Runden nur noch per Tipp aufs Mikrofon */
-    if (everStarted && heard === 0) { deadStreak++; freshSR = !freshSR; if (deadStreak >= 2 && !manual) { manualMic = true; fallback("kein Ton"); return; } }
-    else deadStreak = 0;
+    if (everStarted && heard === 0) {
+      deadStreak++; freshSR = !freshSR;
+      if (manual && ++tapDead >= 2) {   /* auch nach Tippen kommt kein Ton: Sprechen aus, Übung geht per ✓ weiter */
+        speechOn = false; lg("speech off");
+        hint(P.nomic); $("dbg").textContent = "🎤 ✖";
+        if (o.skip) { const n = $("next"); n.style.display = "block"; n.textContent = T.said[me]; n.onclick = o.skip; } else o.fail();
+        return;
+      }
+      if (deadStreak >= 2 && !manual) { manualMic = true; fallback("kein Ton"); return; }
+    } else { deadStreak = 0; tapDead = 0; }
     o.fail();
   };
   const timeUp = () => {
@@ -1360,7 +1378,7 @@ function cdListen(o, my, manual) {
     }, 3000);
   }
   if (manualMic && !manual) { fallback(""); return; }
-  if (manual) { t0 = Date.now(); boot(); cdUI(my, timeUp); return; }   /* Start direkt beim Tippen */
+  if (manual) { holdMic().then(() => { if (live()) { t0 = Date.now(); boot(); cdUI(my, timeUp); } }); return; }   /* Tippen: Mikrofon zusätzlich offen halten */
   (async () => {
     await relP; if (!live()) return;
     const gap = 700 - (Date.now() - lastEnd); if (gap > 0) await sleep(gap);
