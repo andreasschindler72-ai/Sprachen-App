@@ -1311,112 +1311,81 @@ updMic();
 
 /* Aufnahme beenden: erst sanft stoppen und warten, bis die Erkennung wirklich zu Ende ist.
    Eine neue Aufnahme startet erst danach. Zu frühes Neustarten war der Grund, warum es nur beim ersten Mal ging. */
-let gum = null, tapDead = 0;
-async function holdMic() { try { gum = await navigator.mediaDevices.getUserMedia({audio: true}); lg("gum ok"); } catch (e) { lg("gum err " + (e && e.name)); } }
-function dropMic() { if (gum) { gum.getTracks().forEach(t => t.stop()); gum = null; lg("gum off"); } }
-let lastEnd = 0, relP = Promise.resolve(), deadStreak = 0, manualMic = false, freshSR = false, sharedSR = null;
+let deadStreak = 0, manualMic = false, tapDead = 0;
 P.mic = L("Tippe aufs Mikrofon!", "Touche le micro !");
-function releaseRec(r) {
-  return new Promise(res => {
-    if (!r || r._ended) { res(); return; }
-    let fin = false; const f = () => { if (fin) return; fin = true; lastEnd = Date.now(); res(); };
-    r.onresult = r.onerror = r.onstart = r.onspeechstart = r.onsoundstart = r.onaudiostart = null; r.onend = f;
-    try { r.stop(); } catch (e) { f(); return; }
-    setTimeout(f, 1500);
-  });
-}
-function stopRec() { const r = rec; rec = null; lid++; clearInterval(cdT); if (r) relP = Promise.all([relP, releaseRec(r)]); }
+/* Erkennung wie in der Version, die auf dem iPhone gut lief: jedes Mal eine neue Instanz, abort(), Sprachausgabe vorher abbrechen. */
+function stopRec() { const r = rec; rec = null; lid++; clearInterval(cdT); try { r && r.abort(); } catch (e) {} const m = $("mic"); m.classList.remove("on", "wait", "cd"); m.textContent = "🎤"; }
 
 function cdListen(o, my, manual) {
   stopRec(); if (my !== token) return;
   lastO = {o, my};
   if (!speechOn) { noMic(o); return; }
-  const sid = ++lid; lg("listen" + (manual ? " (tap)" : "") + (freshSR ? " new" : " shared"));
-  let done = false, stopping = false, base = "", last = "", best = {i: -1, s: 0, l: 0}, grace = null, quiet = null, inst = null, boots = 0, t0 = Date.now(), everStarted = false, heard = 0;
+  const sid = ++lid, r = rec = new SR(), t0 = Date.now();
+  lg("listen" + (manual ? " (tap)" : ""));
+  r.lang = TAG[target]; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
+  let done = false, base = "", last = "", best = {i: -1, s: 0, l: 0}, grace = null, quiet = null, everStarted = false, heard = 0;
   const live = () => lid === sid && !done && my === token;
-  const drop = () => { dropMic(); const r = inst; inst = null; rec = null; if (r) relP = Promise.all([relP, releaseRec(r)]); };
   const end = ok => {
-    if (done) return; done = true; clearTimeout(grace); clearTimeout(quiet); drop(); cdStop();
+    if (done) return; done = true; clearTimeout(grace); clearTimeout(quiet);
+    try { r.abort(); } catch (e) {}
+    cdStop(); rec = null;
     lg("round " + (ok ? "ok" : "fail") + " heard=" + heard);
     if (ok) { deadStreak = 0; o.pass(best.i); return; }
-    if (!everStarted && !manual) { fallback("nicht gestartet"); return; }
-    /* Gestartet, aber nichts gehört: beim nächsten Mal anders starten; nach zwei toten Runden nur noch per Tipp aufs Mikrofon */
     if (everStarted && heard === 0) {
-      deadStreak++; freshSR = !freshSR;
-      if (manual && ++tapDead >= 2) {   /* auch nach Tippen kommt kein Ton: Sprechen aus, Übung geht per ✓ weiter */
-        speechOn = false; lg("speech off"); updMic();
-        noMic(o);
-        return;
-      }
-      if (deadStreak >= 2 && !manual) { manualMic = true; fallback("kein Ton"); return; }
-    } else { deadStreak = 0; tapDead = 0; }
+      /* Gestartet, aber nichts gehört: nach zwei toten Runden schaltet sich das Sprechen von selbst aus */
+      if (++deadStreak >= 2) { speechOn = false; lg("speech off (auto)"); updMic(); noMic(o); return; }
+    } else deadStreak = 0;
     o.fail();
   };
   const timeUp = () => {
-    if (done) return; stopping = true; $("mic").textContent = "…";
-    try { inst && inst.stop(); } catch (e) {}
+    if (done) return; $("mic").textContent = "…";
+    try { r.stop(); } catch (e) {}
     grace = setTimeout(() => end(best.s >= o.thr), 700);
   };
-  function fallback(err) {
-    lg("tap-mode " + err); done = true; clearTimeout(grace); clearTimeout(quiet); drop(); cdStop();
-    if (manual) { $("dbg").textContent = "⚠ " + err; o.fail(); return; }
-    const mic = $("mic"); mic.style.display = "block"; mic.classList.add("wait"); mic.onclick = () => cdListen(o, my, true);
-    hint(P.mic); $("dbg").textContent = "👆 🎤" + (err ? " (" + err + ")" : "");
-    if (o.skip) { const n = $("next"); n.style.display = "block"; n.textContent = T.said[me]; n.onclick = o.skip; }
-  }
-  function boot() {
-    if (!live() || stopping) return;
-    boots++;
-    const r = inst = rec = (freshSR ? new SR() : (sharedSR = sharedSR || new SR())); r._ended = false; let started = false;
-    r.lang = TAG[target]; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
-    r.onaudiostart = () => lg("audio");
-    r.onstart = () => { lg("start"); started = true; everStarted = true; if (live() && inst === r) $("dbg").textContent = "🎙 …" + (boots > 1 ? " (" + boots + ")" : ""); };
-    r.onspeechstart = () => { heard++; lg("speech"); if (live() && inst === r) $("dbg").textContent = "🗣"; };
-    r.onsoundstart = () => { heard++; lg("sound"); };
-    r.onresult = e => {
-      if (!live() || inst !== r) return;
-      heard++;
-      const rs = Array.from(e.results);
-      last = rs.map(x => x[0].transcript).join(" ");
-      const full = (base + " " + last).trim(); lg("result " + full.slice(0, 24));
-      $("dbg").textContent = "👂 " + full;
-      const prev = (base + " " + rs.slice(0, -1).map(x => x[0].transcript).join(" ")).trim();
-      const texts = [full, ...Array.from(rs[rs.length - 1]).slice(1).map(a => (prev + " " + a.transcript).trim())];
-      o.c.forEach((c, i) => {
-        const l = norm(c).length, sc = Math.max(...texts.map(t => score(c, t)));
-        if (sc > best.s || (sc === best.s && sc > 0 && l > best.l)) best = {i, s: sc, l};
-      });
-      clearTimeout(quiet);
-      if (best.s >= (o.strong || 0.8)) { if (o.hl) o.hl(best.i); end(true); }
-      else if (best.s >= o.thr) { if (o.hl) o.hl(best.i); quiet = setTimeout(() => end(true), 1800); }
-    };
-    r.onerror = e => {
-      lg("err " + e.error);
-      if (!live() || inst !== r) return;
-      if (/not-allowed|service-not-allowed|language-not-supported/.test(e.error)) { fallback(e.error); return; }
-      if (e.error !== "aborted" && e.error !== "no-speech") $("dbg").textContent = "⚠ " + e.error;
-    };
-    r.onend = () => {
-      r._ended = true; lastEnd = Date.now(); lg("end");
-      if (!live() || inst !== r) return;
-      base = (base + " " + last).trim(); last = ""; inst = null; rec = null;
-      if (!stopping && boots < 8 && Date.now() - t0 < SECS * 1000 - 800) setTimeout(boot, 450);
-    };
-    try { r.start(); } catch (x) { r._ended = true; if (boots < 4) setTimeout(boot, 500); return; }
-    /* Startet die Erkennung nicht, wird sie sauber beendet und einmal neu gestartet */
-    setTimeout(() => {
-      if (live() && inst === r && !started && !r._ended && boots < 3) { drop(); relP.then(() => { if (live()) boot(); }); }
-    }, 3000);
-  }
-  if (manualMic && !manual) { fallback(""); return; }
-  if (manual) { holdMic().then(() => { if (live()) { t0 = Date.now(); boot(); cdUI(my, timeUp); } }); return; }   /* Tippen: Mikrofon zusätzlich offen halten */
-  (async () => {
-    await relP; if (!live()) return;
-    const gap = 700 - (Date.now() - lastEnd); if (gap > 0) await sleep(gap);
-    for (let i = 0; i < 14 && live(); i++) { try { if (!window.speechSynthesis.speaking) break; } catch (e) { break; } await sleep(150); }
+  r.onaudiostart = () => lg("audio");
+  r.onsoundstart = () => { heard++; lg("sound"); };
+  r.onresult = e => {
     if (!live()) return;
-    t0 = Date.now(); boot(); cdUI(my, timeUp);
-  })();
+    heard++;
+    const rs = Array.from(e.results);
+    last = rs.map(x => x[0].transcript).join(" ");
+    const full = (base + " " + last).trim(); lg("result " + full.slice(0, 24));
+    $("dbg").textContent = "👂 " + full;
+    const prev = (base + " " + rs.slice(0, -1).map(x => x[0].transcript).join(" ")).trim();
+    const texts = [full, ...Array.from(rs[rs.length - 1]).slice(1).map(a => (prev + " " + a.transcript).trim())];
+    o.c.forEach((c, i) => {
+      const l = norm(c).length, sc = Math.max(...texts.map(t => score(c, t)));
+      if (sc > best.s || (sc === best.s && sc > 0 && l > best.l)) best = {i, s: sc, l};
+    });
+    clearTimeout(quiet);
+    if (best.s >= (o.strong || 0.8)) { if (o.hl) o.hl(best.i); end(true); }
+    else if (best.s >= o.thr) { if (o.hl) o.hl(best.i); quiet = setTimeout(() => end(true), 1800); }
+  };
+  r.onstart = () => { lg("start"); everStarted = true; if (live()) $("dbg").textContent = "🎙 …"; };
+  r.onspeechstart = () => { heard++; lg("speech"); if (live()) $("dbg").textContent = "🗣"; };
+  r.onerror = e => {
+    lg("err " + e.error);
+    if (!live()) return;
+    if (/not-allowed|service-not-allowed|language-not-supported/.test(e.error)) {
+      done = true; try { r.abort(); } catch (x) {}
+      cdStop();
+      if (manual) { $("dbg").textContent = "⚠ " + e.error; o.fail(); return; }
+      const mic = $("mic"); mic.style.display = "block"; mic.classList.add("wait"); mic.onclick = () => cdListen(o, my, true);
+      hint(P.mic); $("dbg").textContent = "👆 🎤";
+      if (o.skip) { const n = $("next"); n.style.display = "block"; n.textContent = T.said[me]; n.onclick = o.skip; }
+      return;
+    }
+    if (e.error !== "aborted" && e.error !== "no-speech") $("dbg").textContent = "⚠ " + e.error;
+  };
+  r.onend = () => {
+    lg("end");
+    if (!live()) return;
+    base = (base + " " + last).trim(); last = "";
+    if (Date.now() - t0 < SECS * 1000 - 400) setTimeout(() => { if (live()) { try { r.start(); } catch (x) {} } }, 150);
+  };
+  try { window.speechSynthesis.cancel(); } catch (x) {}
+  try { r.start(); } catch (x) { r.onerror({error: "not-allowed"}); return; }
+  cdUI(my, timeUp);
 }
 </script>
 </body>
