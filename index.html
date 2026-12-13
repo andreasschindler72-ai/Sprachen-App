@@ -37,6 +37,10 @@ h1{font-size:32px;line-height:1.1;margin:6px 0 4px}
 @keyframes in{from{opacity:0;transform:translateY(10px)}}
 .av{width:56px;height:56px;border-radius:50%;background:#fff;border:3px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}
 .av svg{width:92%;height:92%;display:block}
+.kid svg{width:100%;height:100%;display:block}
+.kid:has(svg){background:#fff}
+.ini.pic{background:#fff;border:3px solid var(--line);overflow:hidden;padding:0}
+.ini.pic svg{width:100%;height:100%;display:block}
 .kid{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:var(--k);color:#fff;font-weight:700;font-size:26px}
 .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}
 @keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
@@ -117,6 +121,10 @@ h1{font-size:32px;line-height:1.1;margin:6px 0 4px}
 <!-- Stufe, Mikro, Gespräche -->
 <style>
 .fun{background:radial-gradient(circle at 8% 5%,rgba(255,200,61,.38) 0 90px,transparent 91px),radial-gradient(circle at 94% 12%,rgba(255,92,141,.26) 0 100px,transparent 101px),radial-gradient(circle at 4% 62%,rgba(67,163,255,.26) 0 130px,transparent 131px),radial-gradient(circle at 98% 80%,rgba(63,196,100,.28) 0 110px,transparent 111px),linear-gradient(#e0f0ff,#fff1e0) fixed}
+.avg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.avt{background:#fff;border:3px solid var(--line);border-bottom-width:6px;border-radius:22px;padding:8px 4px 6px;text-align:center;font-size:15px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px}
+.avt svg{width:min(72px,18vw);height:min(72px,18vw)}
+.avt.on{border-color:var(--blue);background:#e4f2ff;color:var(--blue-d);transform:translateY(2px)}
 .lvw{max-width:560px;margin:0 auto;padding:14px 16px 24px}
 .lvw .say{margin:10px 0 18px}
 .lvb{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#fff;border:3px solid var(--line);border-bottom-width:6px;border-radius:20px;padding:14px;margin:0 0 12px;font-size:20px;font-weight:700}
@@ -144,6 +152,12 @@ h1{font-size:32px;line-height:1.1;margin:6px 0 4px}
 .batt i.run{animation:drain var(--dur,3s) linear forwards}
 @keyframes drain{0%{width:100%;background:#3fc464}55%{background:#ffc83d}100%{width:0;background:#ff5c4d}}
 </style>
+<div id="s-avatar" class="screen fun"><div class="lvw">
+  <div class="p-top" style="padding:0"><button class="ib" id="av-back" aria-label="Zurück">⬅</button></div>
+  <div class="say"><div class="av" id="av-lola"></div><div class="bub"><div class="bub-t" id="av-q"></div></div></div>
+  <div class="avg" id="av-grid"></div>
+  <button class="btn" id="av-go" disabled style="margin-top:16px"></button>
+</div></div>
 <div id="s-level" class="screen fun"><div class="lvw">
   <div class="p-top" style="padding:0"><button class="ib" id="lv-back" aria-label="Zurück">⬅</button></div>
   <div class="say"><div class="av" id="lv-av"></div><div class="bub"><div class="bub-t" id="lv-q"></div></div></div>
@@ -384,6 +398,14 @@ h1{font-size:32px;line-height:1.1;margin:6px 0 4px}
 .qpic.sm span{font-size:40px;line-height:1.25;word-break:keep-all}
 .cap:empty{display:none}
 .cbi{align-items:center;justify-content:center;text-align:center}
+#stage{position:sticky;top:0;z-index:4;height:clamp(104px,20vh,150px);border-radius:0 0 22px 22px;overflow:hidden;margin:0 0 10px;border:3px solid rgba(255,255,255,.8);border-top:0;box-shadow:0 5px 14px rgba(38,37,82,.18);background:#fff}
+#stage .bg{position:absolute;inset:0}
+#stage .bg svg{width:100%;height:100%;display:block}
+#stage .pr{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:clamp(34px,7vh,58px);line-height:1;text-shadow:0 3px 6px rgba(0,0,0,.25);pointer-events:none}
+#stage .pr span{display:inline-block;animation:pop .55s cubic-bezier(.3,1.6,.5,1)}
+#stage .coin{position:absolute;top:-30px;font-size:clamp(24px,5vh,36px);animation:coinfall 1.8s ease-in forwards;pointer-events:none}
+@keyframes pop{from{transform:scale(0) rotate(-20deg)}to{transform:none}}
+@keyframes coinfall{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(190px) rotate(300deg);opacity:.9}}
 .qb.ok{background:var(--k);color:#fff}
 .qb.hl{animation:pulse 1s infinite}
 .qb.shake{animation:sh .4s}
@@ -495,7 +517,25 @@ const O = "lola", B = "bruno", K = "kid";
 const KC = ["#ff5c8d", "#43a3ff", "#8a6bff", "#3fc464", "#ff9f5a", "#2fc4c4"];
 const colorOf = n => KC[[...n].reduce((a, c) => a + c.charCodeAt(0), 0) % KC.length];
 const initial = n => (n.trim()[0] || "?").toUpperCase();
-const avHTML = w => w === O ? MAS.lola : w === B ? MAS.bruno : `<div class="kid" style="--k:${colorOf(name())}">${initial(name())}</div>`;
+const avHTML = w => w === O ? MAS.lola : w === B ? MAS.bruno : (player && player.av ? `<div class="kid">${avOf(player.av)}</div>` : `<div class="kid" style="--k:${colorOf(name())}">${initial(name())}</div>`);
+
+
+/* ---------- Figuren zum Auswählen (alle selbst gezeichnet) ---------- */
+const FC = (skin, x = "") => `<circle cx="50" cy="56" r="23" fill="${skin}"/><circle cx="41" cy="56" r="3.3" fill="#262552"/><circle cx="59" cy="56" r="3.3" fill="#262552"/><circle cx="42" cy="55" r="1.1" fill="#fff"/><circle cx="60" cy="55" r="1.1" fill="#fff"/><circle cx="35" cy="63" r="4" fill="#ff9fb4" opacity=".55"/><circle cx="65" cy="63" r="4" fill="#ff9fb4" opacity=".55"/><path d="M43 65 Q50 72 57 65" fill="none" stroke="#262552" stroke-width="2.6" stroke-linecap="round"/>${x}`;
+const svgA = b => `<svg viewBox="0 0 100 100" aria-hidden="true">${b}</svg>`;
+const AVS = [
+  {id: "princess", n: L("Prinzessin", "Princesse"), svg: svgA(`<path d="M22 58 Q20 22 50 22 Q80 22 78 58 L84 92 Q50 82 16 92Z" fill="#f2c14e"/><path d="M28 100 Q50 72 72 100Z" fill="#ff7ab8"/>${FC("#ffd9b8")}<path d="M34 32 L36 16 L43 26 L50 11 L57 26 L64 16 L66 32Z" fill="#ffd23d" stroke="#d9a01a" stroke-width="2" stroke-linejoin="round"/><circle cx="50" cy="26" r="3" fill="#ff5c8d"/>`)},
+  {id: "knight", n: L("Ritter", "Chevalier"), svg: svgA(`<path d="M24 100 Q50 72 76 100Z" fill="#8f9bb0"/>${FC("#f1c27d")}<path d="M24 58 Q22 22 50 22 Q78 22 76 58 L76 48 Q50 38 24 48Z" fill="#aeb8c8" stroke="#7a869c" stroke-width="2"/><path d="M48 22 Q58 4 76 14 Q62 16 56 26Z" fill="#e8454d"/><rect x="47" y="24" width="6" height="22" rx="3" fill="#8f9bb0"/>`)},
+  {id: "pirate", n: L("Pirat", "Pirate"), svg: svgA(`<path d="M26 100 Q50 74 74 100Z" fill="#fff"/><path d="M34 90 L40 100M50 84 L50 100M66 90 L60 100" stroke="#d9363e" stroke-width="4"/>${FC("#e8b98f")}<path d="M24 46 Q50 22 76 46 L76 50 Q50 38 24 50Z" fill="#d9363e"/><circle cx="76" cy="52" r="5" fill="#d9363e"/><circle cx="41" cy="56" r="6.5" fill="#262552"/><path d="M26 46 L56 60" stroke="#262552" stroke-width="2"/><circle cx="27" cy="64" r="3" fill="#ffd23d"/>`)},
+  {id: "astro", n: L("Astronaut", "Astronaute"), svg: svgA(`<path d="M26 100 Q50 76 74 100Z" fill="#e9eef7"/><circle cx="50" cy="52" r="34" fill="#f3f6fb" stroke="#c4cddd" stroke-width="3"/><circle cx="50" cy="53" r="25" fill="#7cc4ff"/><circle cx="50" cy="55" r="19" fill="#ffd9b8"/><circle cx="43" cy="55" r="2.8" fill="#262552"/><circle cx="57" cy="55" r="2.8" fill="#262552"/><path d="M45 63 Q50 68 55 63" fill="none" stroke="#262552" stroke-width="2.4" stroke-linecap="round"/><path d="M34 44 Q40 36 52 34" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/><rect x="44" y="84" width="12" height="7" rx="2" fill="#ff5c8d"/>`)},
+  {id: "hero", n: L("Superheld", "Super-héros"), svg: svgA(`<path d="M16 100 L30 70 L70 70 L84 100Z" fill="#ff6a3d"/><path d="M30 100 Q50 76 70 100Z" fill="#1fb5a6"/><path d="M50 82 l3 6 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1z" fill="#ffd23d"/>${FC("#e8b98f")}<path d="M27 46 Q50 18 73 46 Q50 38 27 46Z" fill="#5b3a29"/><path d="M29 50 Q50 42 71 50 L69 60 Q50 54 31 60Z" fill="#1fb5a6"/><ellipse cx="41" cy="55" rx="4.5" ry="3.6" fill="#fff"/><ellipse cx="59" cy="55" rx="4.5" ry="3.6" fill="#fff"/><circle cx="41" cy="55" r="2" fill="#262552"/><circle cx="59" cy="55" r="2" fill="#262552"/>`)},
+  {id: "fairy", n: L("Fee", "Fée"), svg: svgA(`<ellipse cx="22" cy="58" rx="14" ry="26" fill="#bfe6ff" opacity=".85" transform="rotate(-18 22 58)"/><ellipse cx="78" cy="58" rx="14" ry="26" fill="#bfe6ff" opacity=".85" transform="rotate(18 78 58)"/><path d="M30 100 Q50 74 70 100Z" fill="#7fe0b0"/><path d="M26 58 Q24 24 50 24 Q76 24 74 58 Q74 40 50 36 Q26 40 26 58Z" fill="#ff8fc0"/><circle cx="50" cy="22" r="10" fill="#ff8fc0"/>${FC("#ffd9b8")}<path d="M44 24 l2 4 4 .5 -3 3 .8 4 -3.8 -2 -3.8 2 .8 -4 -3 -3 4 -.5z" fill="#ffd23d" transform="translate(6 -14)"/>`)},
+  {id: "wizard", n: L("Zauberer", "Magicien"), svg: svgA(`<path d="M24 100 Q50 72 76 100Z" fill="#5f3bb0"/>${FC("#f1c27d")}<path d="M32 70 Q50 100 68 70 Q50 78 32 70Z" fill="#f4f4f8"/><path d="M26 44 L50 2 L74 44Z" fill="#7a4fd6"/><ellipse cx="50" cy="44" rx="31" ry="7" fill="#5f3bb0"/><circle cx="50" cy="26" r="3" fill="#ffd23d"/><circle cx="42" cy="36" r="2" fill="#ffd23d"/><circle cx="58" cy="34" r="2.2" fill="#ffd23d"/>`)},
+  {id: "robot", n: L("Roboter", "Robot"), svg: svgA(`<line x1="50" y1="14" x2="50" y2="28" stroke="#6f7f99" stroke-width="3"/><circle cx="50" cy="12" r="5" fill="#ff5c5c"/><rect x="26" y="28" width="48" height="46" rx="10" fill="#b8c4d6" stroke="#6f7f99" stroke-width="3"/><rect x="34" y="42" width="12" height="12" rx="3" fill="#3fe08a"/><rect x="54" y="42" width="12" height="12" rx="3" fill="#3fe08a"/><rect x="38" y="62" width="24" height="6" rx="2" fill="#6f7f99"/><path d="M44 62 v6 M50 62 v6 M56 62 v6" stroke="#b8c4d6" stroke-width="2"/><rect x="32" y="80" width="36" height="20" rx="6" fill="#8f9bb0"/>`)},
+  {id: "manga", n: L("Manga-Kind", "Enfant manga"), svg: svgA(`<path d="M30 100 Q50 76 70 100Z" fill="#43a3ff"/><path d="M42 80 L50 90 L58 80Z" fill="#fff"/><circle cx="50" cy="58" r="23" fill="#ffe3cc"/><path d="M24 52 L20 26 L34 36 L38 14 L48 32 L58 12 L62 34 L78 22 L76 52 Q50 34 24 52Z" fill="#3a6df0"/><ellipse cx="40" cy="58" rx="6.5" ry="8.5" fill="#fff" stroke="#262552" stroke-width="1.6"/><ellipse cx="60" cy="58" rx="6.5" ry="8.5" fill="#fff" stroke="#262552" stroke-width="1.6"/><ellipse cx="40" cy="60" rx="4.4" ry="6.3" fill="#2b2b8a"/><ellipse cx="60" cy="60" rx="4.4" ry="6.3" fill="#2b2b8a"/><circle cx="38.5" cy="56.5" r="2" fill="#fff"/><circle cx="58.5" cy="56.5" r="2" fill="#fff"/><path d="M46 70 Q50 73 54 70" fill="none" stroke="#262552" stroke-width="2" stroke-linecap="round"/><circle cx="33" cy="68" r="3" fill="#ff9fb4" opacity=".6"/><circle cx="67" cy="68" r="3" fill="#ff9fb4" opacity=".6"/>`)},
+  {id: "dragon", n: L("Drache", "Dragon"), svg: svgA(`<path d="M30 28 L36 10 L44 26Z M70 28 L64 10 L56 26Z" fill="#f4e2b8"/><path d="M40 22 L50 8 L60 22Z" fill="#ff9f5a"/><circle cx="50" cy="58" r="30" fill="#5fd07a"/><ellipse cx="50" cy="70" rx="19" ry="14" fill="#b8f0c6"/><circle cx="42" cy="68" r="2.2" fill="#2b7a44"/><circle cx="58" cy="68" r="2.2" fill="#2b7a44"/><circle cx="38" cy="50" r="6" fill="#fff"/><circle cx="62" cy="50" r="6" fill="#fff"/><circle cx="39" cy="51" r="3.2" fill="#262552"/><circle cx="61" cy="51" r="3.2" fill="#262552"/><path d="M42 76 Q50 82 58 76" fill="none" stroke="#2b7a44" stroke-width="2.6" stroke-linecap="round"/>`)}
+];
+const avOf = id => (AVS.find(a => a.id === id) || {}).svg || "";
 
 /* ---------- Texte ---------- */
 const T = {
@@ -510,7 +550,7 @@ const T = {
   close: L("Schließen", "Fermer"), reset: L("Punkte zurücksetzen", "Remettre à zéro"), sure: L("Wirklich löschen? Nochmal tippen", "Vraiment ? Touche encore"),
   stat: L("Statistik", "Statistiques"), total: L("Punkte gesamt", "Points au total"), okx: L("erfolgreiche Übungen", "exercices réussis"), accx: L("Trefferquote", "Taux de réussite"), strx: L("Tage in Serie", "Jours de suite")
 };
-const P = {rep: L("Sag nach!", "Répète !"), ch: L("Was sagst du?", "Que dis-tu ?"), tap: L("Tippe auf die Antwort!", "Touche la réponse !"), again: L("Nochmal!", "Encore !")};
+const P = {rep: L("", ""), ch: L("Wähle eine Antwort.", "Choisis une réponse."), tap: L("Tippe auf die Antwort!", "Touche la réponse !"), again: L("Nochmal!", "Encore !")};
 const PRAISE = {de: ["Sehr gut!", "Super!", "Toll gemacht!"], fr: ["Très bien !", "Bravo !", "Super !"]};
 const praise = () => { const t = PRAISE[target]; return t[Math.floor(Math.random() * t.length)]; };
 const RANKS = [[0, L("Entdecker", "Explorateur")], [250, L("Forscher", "Chercheur")], [700, L("Sprachprofi", "As des langues")], [1500, L("Sprachheld", "Héros des langues")], [3000, L("Sprachmeister", "Maître des langues")]];
@@ -632,7 +672,7 @@ const ROOMS = {
   }
 };
 
-const S = (w, de, fr, rep) => ({w, rep, t: L(de, fr)});
+const S = (w, de, fr, rep, v) => ({w, rep, v, t: L(de, fr)});
 const Qc = (...ch) => ({ch});
 const A = (de, fr, r, x) => ({t: L(de, fr), r, ...x});
 const SCENES = [
@@ -825,131 +865,162 @@ const calcLesson = () => {
 
 /* ---------- Gespräche für Stufe 3: jedes Mal anders ---------- */
 const pk = a => a[Math.floor(Math.random() * a.length)];
-const pk2 = a => shuffle(a).slice(0, 2);
+const pkn = (a, n) => shuffle(a).slice(0, n);
+const maybe = (p, ...st) => Math.random() < p ? st : [];
 const NUMW = n => [...SETS.numbers.w, ...SETS.count.w][n - 1];
-const price = () => { const n = pk([4, 6, 8, 12, 15, 20]), w = NUMW(n); return [w.de, w.fr]; };
+const price = () => { const n = pk([4, 6, 8, 9, 12, 15, 18, 20]), w = NUMW(n); return [w.de, w.fr]; };
 const genRestaurant = () => {
-  const drinks = [["ein Wasser", "de l’eau", "💧"], ["einen Apfelsaft", "un jus de pomme", "🍹"], ["eine Milch", "du lait", "🍼"], ["einen Tee", "un thé", "🍵"]];
-  const mains = [["eine Pizza", "une pizza", "🍕"], ["Nudeln", "des pâtes", "🍝"], ["eine Suppe", "une soupe", "🍲"], ["einen Burger", "un hamburger", "🍔"], ["Pommes", "des frites", "🍟"], ["Reis mit Hähnchen", "du riz au poulet", "🍗"]];
-  const sweets = [["ein Eis", "une glace", "🍦"], ["einen Kuchen", "un gâteau", "🍰"], ["einen Keks", "un biscuit", "🍪"]];
-  const hi = pk([["Guten Tag! Willkommen im Restaurant.", "Bonjour ! Bienvenue au restaurant."], ["Hallo! Schön, dass ihr da seid!", "Salut ! Contents de vous voir !"]]);
-  const nn = pk([["zwei", "deux"], ["drei", "trois"]]), pr = price();
-  const opt = x => A(`Ich möchte ${x[0]}.`, `Je voudrais ${x[1]}.`, [S(O, `Sehr gern! ${x[2]}`, `Avec plaisir ! ${x[2]}`)], {e: x[2]});
+  const drinks = [["ein Wasser", "de l’eau", "💧"], ["einen Apfelsaft", "un jus de pomme", "🍹"], ["eine Milch", "du lait", "🍼"], ["einen Tee", "un thé", "🍵"], ["einen Orangensaft", "un jus d’orange", "🍊"], ["eine Limonade", "une limonade", "🍋"]];
+  const mains = [["eine Pizza", "une pizza", "🍕"], ["Nudeln", "des pâtes", "🍝"], ["eine Suppe", "une soupe", "🍲"], ["einen Burger", "un hamburger", "🍔"], ["Pommes", "des frites", "🍟"], ["Reis mit Hähnchen", "du riz au poulet", "🍗"], ["einen Salat", "une salade", "🍅"], ["ein Omelett", "une omelette", "🍳"]];
+  const sweets = [["ein Eis", "une glace", "🍦"], ["einen Kuchen", "un gâteau", "🍰"], ["einen Keks", "un biscuit", "🍪"], ["Schokolade", "du chocolat", "🍫"], ["einen Donut", "un beignet", "🍩"]];
+  const hi = pk([["Guten Tag! Willkommen in unserem Restaurant.", "Bonjour ! Bienvenue dans notre restaurant."], ["Hallo! Schön, dass ihr heute bei uns seid!", "Salut ! Contents de vous avoir chez nous aujourd’hui !"], ["Guten Abend! Ich habe noch einen schönen Tisch am Fenster für euch.", "Bonsoir ! J’ai encore une belle table près de la fenêtre pour vous."]]);
+  const nn = pk([["zwei", "deux"], ["drei", "trois"], ["vier", "quatre"]]), pr = price();
+  const opt = x => A(`Ich möchte ${x[0]}, bitte.`, `Je voudrais ${x[1]}, s’il vous plaît.`, [S(O, `Sehr gern! Das bringe ich euch sofort. ${x[2]}`, `Avec plaisir ! Je vous apporte ça tout de suite. ${x[2]}`, 0, x[2])], {e: x[2]});
   const sw = pk(sweets);
   return [
-    S(O, hi[0], hi[1]), S(O, "Wie viele Personen seid ihr?", "Vous êtes combien ?"),
-    S(K, `Wir sind ${nn[0]}.`, `Nous sommes ${nn[1]}.`, 1),
-    S(O, "Hier ist die Speisekarte.", "Voici la carte."), S(K, "Danke!", "Merci !", 1),
-    S(O, "Was möchtet ihr trinken?", "Qu’est-ce que vous voulez boire ?"), Qc(...pk2(drinks).map(opt)),
-    S(O, "Und was möchtest du essen?", "Et qu’est-ce que tu veux manger ?"), Qc(...pk2(mains).map(opt)),
-    S(B, "Mmm, das riecht lecker!", "Miam, ça sent bon !"), S(K, "Sehr lecker!", "C’est très bon !", 1),
-    S(O, "Möchtet ihr einen Nachtisch?", "Vous voulez un dessert ?"),
-    Qc(opt(sw), A("Nein, danke.", "Non, merci.", [S(O, "Kein Problem!", "Pas de problème !")], {c: "a"})),
+    S(O, hi[0], hi[1], 0, "🍽️"), S(O, "Wie viele Personen seid ihr?", "Vous êtes combien ?"),
+    S(K, `Wir sind ${nn[0]}.`, `Nous sommes ${nn[1]}.`, 1, "🙋"),
+    S(O, "Bitte, setzt euch. Hier ist die Speisekarte.", "Asseyez-vous, je vous en prie. Voici la carte.", 0, "📋"), S(K, "Vielen Dank!", "Merci beaucoup !", 1),
+    ...maybe(0.5, S(O, "Heute empfehle ich die Tagessuppe. Sie ist ganz frisch.", "Aujourd’hui, je vous conseille la soupe du jour. Elle est toute fraîche.", 0, "🍲")),
+    S(O, "Was möchtet ihr trinken?", "Qu’est-ce que vous voulez boire ?"), Qc(...pkn(drinks, 2).map(opt)),
+    S(O, "Und was möchtest du essen?", "Et qu’est-ce que tu veux manger ?"), Qc(...pkn(mains, 2).map(opt)),
+    S(B, "Mmm, das riecht richtig lecker!", "Miam, ça sent vraiment bon !", 0, "😋"), S(K, "Es schmeckt sehr gut!", "C’est très bon !", 1),
+    ...maybe(0.55, S(O, "Ist alles in Ordnung?", "Tout se passe bien ?"),
+      Qc(A("Ja, danke, alles gut.", "Oui, merci, tout va bien.", [S(O, "Das freut mich!", "Ça me fait plaisir !")], {c: "g"}),
+         A("Das Essen ist kalt.", "Le plat est froid.", [S(O, "Oh, das tut mir leid! Ich bringe es noch einmal warm.", "Oh, je suis désolée ! Je vous le réchauffe tout de suite.", 0, "🔥")], {c: "a"}))),
+    S(O, "Möchtet ihr noch einen Nachtisch?", "Voulez-vous un dessert ?"),
+    Qc(opt(pk(sweets)), A("Nein, danke. Wir sind satt.", "Non, merci. Nous n’avons plus faim.", [S(O, "Kein Problem!", "Pas de problème !", 0, "😊")], {c: "a"})),
     S(K, "Die Rechnung, bitte!", "L’addition, s’il vous plaît !", 1),
-    S(O, `Das macht ${pr[0]} Euro.`, `Ça fait ${pr[1]} euros.`), S(K, "Hier, bitte.", "Voilà.", 1),
-    S(O, "Danke! Auf Wiedersehen!", "Merci ! Au revoir !"), S(K, "Auf Wiedersehen!", "Au revoir !", 1)
+    S(O, `Das macht ${pr[0]} Euro.`, `Ça fait ${pr[1]} euros.`, 0, "$"), S(K, "Hier, bitte. Stimmt so.", "Voilà. Gardez la monnaie.", 1, "$"),
+    S(O, "Vielen Dank und auf Wiedersehen!", "Merci beaucoup et au revoir !", 0, "👋"), S(K, "Auf Wiedersehen!", "Au revoir !", 1)
   ];
 };
 const genTaxi = () => {
-  const d = pk([["zum Bahnhof", "à la gare"], ["zum Flughafen", "à l’aéroport"], ["zum Hotel", "à l’hôtel"], ["zur Schule", "à l’école"], ["zum Park", "au parc"]]);
-  const mins = pk([[NUMW(10), "zehn"], [NUMW(15), "fünfzehn"], [NUMW(20), "zwanzig"]]).slice(0, 1)[0], pr = price();
+  const dests = [["zum Bahnhof", "à la gare", "🚉"], ["zum Flughafen", "à l’aéroport", "✈️"], ["zum Hotel", "à l’hôtel", "🏨"], ["zur Schule", "à l’école", "🏫"], ["zum Park", "au parc", "🌳"], ["zum Krankenhaus", "à l’hôpital", "🏥"], ["zum Zoo", "au zoo", "🐘"], ["zum Schwimmbad", "à la piscine", "🏊"]];
+  const d = pk(dests), mins = NUMW(pk([10, 15, 20])), pr = price();
   return [
-    S(O, "Guten Tag! Wohin möchten Sie?", "Bonjour ! Où voulez-vous aller ?"),
-    S(K, `Ich möchte ${d[0]}, bitte.`, `Je voudrais aller ${d[1]}, s’il vous plaît.`, 1),
-    S(O, "Kein Problem! Steigen Sie ein.", "Pas de problème ! Montez."),
-    S(O, "Haben Sie Gepäck?", "Vous avez des bagages ?"),
-    Qc(A("Ja, einen Koffer.", "Oui, une valise.", [S(O, "Ich lege ihn in den Kofferraum.", "Je le mets dans le coffre.")], {e: "💼"}),
-       A("Nein, nur eine Tasche.", "Non, juste un sac.", [S(O, "Gut, dann los!", "Bien, on y va !")], {e: "👜"})),
-    S(K, "Wie lange dauert es?", "Ça prend combien de temps ?", 1),
-    S(O, `Etwa ${mins.de} Minuten.`, `Environ ${mins.fr} minutes.`),
-    S(O, "So, wir sind da.", "Voilà, nous sommes arrivés."),
-    S(K, "Wie viel kostet das?", "Ça coûte combien ?", 1),
-    S(O, `Das macht ${pr[0]} Euro.`, `Ça fait ${pr[1]} euros.`),
-    S(K, "Hier, bitte. Stimmt so.", "Voilà. Gardez la monnaie.", 1),
-    S(O, "Danke! Einen schönen Tag noch!", "Merci ! Bonne journée !"), S(K, "Danke, Ihnen auch!", "Merci, à vous aussi !", 1)
+    S(O, "Guten Tag! Wohin möchten Sie fahren?", "Bonjour ! Où voulez-vous aller ?", 0, "🚕"),
+    S(K, `Ich möchte ${d[0]}, bitte.`, `Je voudrais aller ${d[1]}, s’il vous plaît.`, 1, d[2]),
+    S(O, "Kein Problem! Steigen Sie bitte ein und schnallen Sie sich an.", "Pas de problème ! Montez et attachez votre ceinture, s’il vous plaît.", 0, "🚗"),
+    S(O, "Haben Sie Gepäck dabei?", "Vous avez des bagages ?"),
+    Qc(A("Ja, einen großen Koffer.", "Oui, une grande valise.", [S(O, "Ich lege ihn in den Kofferraum.", "Je le mets dans le coffre.", 0, "💼")], {e: "💼"}),
+       A("Nein, nur eine kleine Tasche.", "Non, juste un petit sac.", [S(O, "Gut, dann können wir gleich losfahren!", "Très bien, alors nous pouvons partir tout de suite !", 0, "👜")], {e: "👜"})),
+    ...maybe(0.6, S(O, "Das Wetter ist heute wirklich schön, nicht wahr?", "Il fait vraiment beau aujourd’hui, n’est-ce pas ?", 0, "☀️"),
+      Qc(A("Ja, es ist sehr schön.", "Oui, il fait très beau.", [S(O, "Perfekt für einen Spaziergang!", "Parfait pour une promenade !", 0, "🚶")], {c: "g", e: "☀️"}),
+         A("Nein, es regnet doch.", "Non, il pleut.", [S(O, "Stimmt, nehmen Sie lieber einen Schirm mit.", "C’est vrai, prenez plutôt un parapluie.", 0, "☂️")], {c: "a", e: "🌧️"}))),
+    S(K, "Wie lange dauert die Fahrt?", "Combien de temps dure le trajet ?", 1, "⏱️"),
+    S(O, `Etwa ${mins.de} Minuten.`, `Environ ${mins.fr} minutes.`, 0, "🚦"),
+    S(O, "So, wir sind da. Sie können aussteigen.", "Voilà, nous sommes arrivés. Vous pouvez descendre.", 0, d[2]),
+    S(K, "Wie viel kostet das?", "Combien est-ce que je vous dois ?", 1),
+    S(O, `Das macht ${pr[0]} Euro.`, `Ça fait ${pr[1]} euros.`, 0, "$"),
+    S(K, "Hier, bitte. Stimmt so.", "Voilà. Gardez la monnaie.", 1, "$"),
+    S(O, "Vielen Dank! Einen schönen Tag noch!", "Merci beaucoup ! Bonne journée !", 0, "👋"), S(K, "Danke, Ihnen auch!", "Merci, à vous aussi !", 1)
   ];
 };
 const genHelp = () => {
-  if (Math.random() < 0.45) return [
-    S(O, "Hallo! Du siehst traurig aus.", "Salut ! Tu as l’air triste."),
-    S(K, "Ich habe meine Mama verloren.", "J’ai perdu ma maman.", 1),
-    S(O, "Keine Angst! Wie heißt du?", "N’aie pas peur ! Comment tu t’appelles ?"),
+  const v = pk([0, 1, 2]);
+  if (v === 0) return [
+    S(O, "Hallo! Du siehst ein bisschen traurig aus.", "Salut ! Tu as l’air un peu triste.", 0, "😢"),
+    S(K, "Ich habe meine Mama verloren.", "J’ai perdu ma maman.", 1, "👩"),
+    S(O, "Keine Angst, ich helfe dir! Wie heißt du?", "N’aie pas peur, je vais t’aider ! Comment tu t’appelles ?"),
     S(K, "Ich heiße {n}.", "Je m’appelle {n}.", 1),
     S(O, "Wie sieht deine Mama aus?", "Comment est ta maman ?"),
-    Qc(A("Sie hat lange Haare.", "Elle a les cheveux longs.", [S(O, "Gut, wir suchen sie zusammen.", "Bien, on la cherche ensemble.")], {e: "👩"}),
-       A("Sie trägt eine rote Jacke.", "Elle porte une veste rouge.", [S(O, "Super, das hilft uns.", "Super, ça nous aide.")], {e: "👚"})),
-    S(O, "Komm, wir fragen die Polizei.", "Viens, on demande à la police."),
-    S(K, "Können Sie mir helfen?", "Vous pouvez m’aider ?", 1),
-    S(B, "Natürlich! Wir rufen deine Mama aus.", "Bien sûr ! On appelle ta maman."),
-    S(O, "Da ist sie ja! Alles gut!", "La voilà ! Tout va bien !"), S(K, "Mama! Danke!", "Maman ! Merci !", 1)
+    Qc(A("Sie hat lange Haare.", "Elle a les cheveux longs.", [S(O, "Gut, wir suchen sie zusammen.", "Bien, on la cherche ensemble.", 0, "👩")], {e: "👩"}),
+       A("Sie trägt eine rote Jacke.", "Elle porte une veste rouge.", [S(O, "Super, das hilft uns sehr.", "Super, ça nous aide beaucoup.", 0, "👚")], {e: "👚"})),
+    S(O, "Komm, wir fragen die Polizei.", "Viens, on va demander à la police.", 0, "👮"),
+    S(K, "Können Sie mir bitte helfen?", "Pouvez-vous m’aider, s’il vous plaît ?", 1),
+    S(B, "Natürlich! Wir rufen deine Mama aus.", "Bien sûr ! On appelle ta maman.", 0, "📢"),
+    S(O, "Da ist sie ja! Alles ist gut!", "La voilà ! Tout va bien !", 0, "🤗"), S(K, "Mama! Danke!", "Maman ! Merci !", 1)
   ];
-  const p = pk([["den Bahnhof", "la gare"], ["die Apotheke", "la pharmacie"], ["den Park", "le parc"], ["das Krankenhaus", "l’hôpital"], ["die Schule", "l’école"]]);
-  const turn = pk([["links", "à gauche"], ["rechts", "à droite"]]), near = pk([["neben der Bäckerei", "à côté de la boulangerie"], ["gegenüber vom Park", "en face du parc"], ["hinter der Kirche", "derrière l’église"]]);
+  if (v === 1) {
+    const it = pk([["meinen Rucksack", "mon sac à dos", "🎒"], ["meine Mütze", "mon bonnet", "👒"], ["meinen Teddy", "mon nounours", "🐻"], ["meine Brille", "mes lunettes", "👓"]]);
+    return [
+      S(K, "Entschuldigung! Ich habe etwas verloren.", "Excusez-moi ! J’ai perdu quelque chose.", 1, "😟"),
+      S(O, "Oh nein! Was haben Sie denn verloren?", "Oh non ! Qu’avez-vous perdu ?"),
+      S(K, `Ich habe ${it[0]} verloren.`, `J’ai perdu ${it[1]}.`, 1, it[2]),
+      S(O, "Wo waren Sie zuletzt?", "Où étiez-vous tout à l’heure ?"),
+      Qc(A("Im Park.", "Au parc.", [S(O, "Dann schauen wir im Park nach.", "Alors on regarde au parc.", 0, "🌳")], {e: "🌳"}), A("Im Bus.", "Dans le bus.", [S(O, "Dann fragen wir bei der Bushaltestelle.", "Alors on demande à l’arrêt de bus.", 0, "🚌")], {e: "🚌"})),
+      S(O, "Wie sieht es aus?", "À quoi ça ressemble ?"),
+      Qc(A("Es ist blau.", "C’est bleu.", [S(O, "Ich notiere: blau.", "Je note : bleu.", 0, "📝")], {c: "g"}), A("Es ist rot.", "C’est rouge.", [S(O, "Ich notiere: rot.", "Je note : rouge.", 0, "📝")], {c: "a"})),
+      S(O, "Wir rufen Sie an, sobald wir es finden.", "Nous vous appelons dès que nous le trouvons.", 0, "📞"),
+      S(K, "Vielen Dank für Ihre Hilfe!", "Merci beaucoup pour votre aide !", 1), S(O, "Gern geschehen!", "Avec plaisir !", 0, "😊")
+    ];
+  }
+  const p = pk([["den Bahnhof", "la gare", "🚉"], ["die Apotheke", "la pharmacie", "💊"], ["den Park", "le parc", "🌳"], ["das Krankenhaus", "l’hôpital", "🏥"], ["die Schule", "l’école", "🏫"], ["das Schwimmbad", "la piscine", "🏊"], ["den Supermarkt", "le supermarché", "🏪"], ["das Museum", "le musée", "🖼️"]]);
+  const turn = pk([["links", "à gauche", "⬅️"], ["rechts", "à droite", "➡️"]]), near = pk([["neben der Bäckerei", "à côté de la boulangerie"], ["gegenüber vom Park", "en face du parc"], ["hinter der Kirche", "derrière l’église"], ["vor dem Rathaus", "devant la mairie"]]);
   return [
-    S(K, "Entschuldigung! Können Sie mir helfen?", "Excusez-moi ! Vous pouvez m’aider ?", 1),
-    S(O, "Natürlich! Was suchen Sie?", "Bien sûr ! Que cherchez-vous ?"),
-    S(K, `Ich suche ${p[0]}.`, `Je cherche ${p[1]}.`, 1),
-    S(O, "Das ist nicht weit.", "Ce n’est pas loin."),
-    S(O, "Gehen Sie geradeaus.", "Allez tout droit."), S(O, `Dann ${turn[0]}.`, `Puis ${turn[1]}.`),
-    S(O, `Es ist ${near[0]}.`, `C’est ${near[1]}.`),
-    S(O, "Haben Sie alles verstanden?", "Vous avez tout compris ?"),
-    Qc(A("Ja, danke!", "Oui, merci !", [S(O, "Gern geschehen!", "Avec plaisir !")], {c: "g"}),
-       A("Noch einmal, bitte.", "Encore une fois, s’il vous plaît.", [S(O, `Geradeaus, dann ${turn[0]}.`, `Tout droit, puis ${turn[1]}.`)], {c: "a"})),
+    S(K, "Entschuldigung! Können Sie mir bitte helfen?", "Excusez-moi ! Pouvez-vous m’aider, s’il vous plaît ?", 1, "🙋"),
+    S(O, "Natürlich! Was suchen Sie denn?", "Bien sûr ! Que cherchez-vous ?"),
+    S(K, `Ich suche ${p[0]}.`, `Je cherche ${p[1]}.`, 1, p[2]),
+    S(O, "Das ist gar nicht weit von hier.", "Ce n’est pas loin d’ici.", 0, "🚶"),
+    S(O, "Gehen Sie erst geradeaus bis zur Ampel.", "Allez d’abord tout droit jusqu’au feu.", 0, "⬆️"), S(O, `Dort gehen Sie ${turn[0]}.`, `Là, tournez ${turn[1]}.`, 0, turn[2]),
+    S(O, `Es ist ${near[0]}.`, `C’est ${near[1]}.`, 0, p[2]),
+    S(O, "Haben Sie alles verstanden?", "Avez-vous tout compris ?"),
+    Qc(A("Ja, vielen Dank!", "Oui, merci beaucoup !", [S(O, "Gern geschehen!", "Avec plaisir !", 0, "😊")], {c: "g"}),
+       A("Noch einmal, bitte.", "Encore une fois, s’il vous plaît.", [S(O, `Geradeaus, dann ${turn[0]}.`, `Tout droit, puis ${turn[1]}.`, 0, turn[2])], {c: "a"})),
     S(K, "Vielen Dank! Auf Wiedersehen!", "Merci beaucoup ! Au revoir !", 1)
   ];
 };
 const genBakery = () => {
-  const items = [["ein Brot", "une baguette"], ["zwei Brötchen", "deux petits pains"], ["ein Croissant", "un croissant"], ["einen Kuchen", "un gâteau"], ["ein Stück Torte", "une part de tarte"]];
-  const [a, b] = pk2(items), pr = price();
+  const items = [["ein frisches Brot", "une baguette fraîche", "🍞"], ["zwei Brötchen", "deux petits pains", "🍞🍞"], ["ein Stück Kuchen", "une part de gâteau", "🍰"], ["einen Donut", "un beignet", "🍩"], ["drei Kekse", "trois biscuits", "🍪🍪🍪"], ["eine Torte", "une tarte", "🎂"], ["eine Tafel Schokolade", "une tablette de chocolat", "🍫"], ["einen Apfelkuchen", "une tarte aux pommes", "🍎"]];
+  const [a, b] = pkn(items, 2), pr = price();
   return [
-    S(O, "Guten Morgen! Was darf es sein?", "Bonjour ! Qu’est-ce que je vous sers ?"),
-    S(K, `Ich möchte ${a[0]}, bitte.`, `Je voudrais ${a[1]}, s’il vous plaît.`, 1),
-    S(O, "Sehr gern! Sonst noch etwas?", "Avec plaisir ! Et avec ceci ?"),
-    Qc(A(`Ja, ${b[0]}.`, `Oui, ${b[1]}.`, [S(O, "Kommt sofort!", "Tout de suite !")], {c: "g"}),
-       A("Nein, danke.", "Non, merci.", [S(O, "Dann ist das alles.", "Alors, c’est tout.")], {c: "a"})),
-    S(O, `Das macht ${pr[0]} Euro.`, `Ça fait ${pr[1]} euros.`),
-    S(K, "Hier, bitte.", "Voilà.", 1), S(O, "Danke und einen schönen Tag!", "Merci et bonne journée !"),
+    S(O, "Guten Morgen! Willkommen in unserer Bäckerei. Was darf es sein?", "Bonjour ! Bienvenue dans notre boulangerie. Qu’est-ce que je vous sers ?", 0, "🍞"),
+    S(K, `Ich möchte ${a[0]}, bitte.`, `Je voudrais ${a[1]}, s’il vous plaît.`, 1, a[2]),
+    S(O, "Sehr gern! Das ist ganz frisch aus dem Ofen.", "Avec plaisir ! C’est tout frais sorti du four.", 0, a[2]),
+    S(O, "Sonst noch etwas?", "Et avec ceci ?"),
+    Qc(A(`Ja, ${b[0]}.`, `Oui, ${b[1]}.`, [S(O, "Kommt sofort!", "Tout de suite !", 0, b[2])], {c: "g", e: b[2]}),
+       A("Nein, danke. Das ist alles.", "Non, merci. C’est tout.", [S(O, "Dann ist das alles.", "Alors, c’est tout.", 0, "👍")], {c: "a"})),
+    ...maybe(0.6, S(O, "Soll ich es einpacken?", "Je vous l’emballe ?", 0, "🛍️"),
+      Qc(A("Ja, bitte.", "Oui, s’il vous plaît.", [S(O, "Hier ist Ihre Tüte.", "Voici votre sac.", 0, "🛍️")], {c: "g"}), A("Nein, ich esse es gleich.", "Non, je le mange tout de suite.", [S(O, "Guten Appetit!", "Bon appétit !", 0, "😋")], {c: "a"}))),
+    S(O, `Das macht ${pr[0]} Euro.`, `Ça fait ${pr[1]} euros.`, 0, "$"),
+    S(K, "Hier, bitte.", "Voilà.", 1, "$"), S(O, "Vielen Dank und einen schönen Tag!", "Merci beaucoup et bonne journée !", 0, "☀️"),
     S(K, "Danke, gleichfalls!", "Merci, pareillement !", 1)
   ];
 };
 const genDoctor = () => {
-  const p = pk([["Bauchschmerzen", "mal au ventre"], ["Kopfschmerzen", "mal à la tête"], ["Halsschmerzen", "mal à la gorge"], ["Fieber", "de la fièvre"]]);
-  const fr = /^mal/.test(p[1]) ? `J’ai ${p[1]}.` : `J’ai ${p[1]}.`;
+  const p = pk([["Bauchschmerzen", "mal au ventre", "😣"], ["Kopfschmerzen", "mal à la tête", "🤕"], ["Halsschmerzen", "mal à la gorge", "😷"], ["Fieber", "de la fièvre", "🤒"], ["Zahnschmerzen", "mal aux dents", "😬"]]);
   return [
-    S(O, "Guten Tag! Was fehlt dir?", "Bonjour ! Qu’est-ce qui ne va pas ?"),
-    S(K, `Ich habe ${p[0]}.`, fr, 1),
-    S(O, "Seit wann hast du das?", "Depuis quand ?"),
-    Qc(A("Seit gestern.", "Depuis hier.", [S(O, "Ich verstehe.", "Je comprends.")], {c: "g"}),
-       A("Seit heute.", "Depuis aujourd’hui.", [S(O, "Dann ist es noch frisch.", "Alors, c’est récent.")], {c: "a"})),
-    S(O, "Du musst dich ausruhen.", "Tu dois te reposer."),
-    S(O, "Trink viel Tee.", "Bois beaucoup de thé."),
-    S(K, "Danke, Frau Doktor!", "Merci, docteur !", 1),
-    S(O, "Gute Besserung!", "Bon rétablissement !"), S(K, "Auf Wiedersehen!", "Au revoir !", 1)
+    S(O, "Guten Tag! Komm herein. Was fehlt dir denn?", "Bonjour ! Entre. Qu’est-ce qui ne va pas ?", 0, "🏥"),
+    S(K, `Ich habe ${p[0]}.`, `J’ai ${p[1]}.`, 1, p[2]),
+    S(O, "Seit wann hast du das?", "Depuis quand as-tu cela ?"),
+    Qc(A("Seit gestern.", "Depuis hier.", [S(O, "Ich verstehe. Das ist schon eine Weile.", "Je comprends. Ça dure depuis un moment.", 0, "📅")], {c: "g"}),
+       A("Seit heute Morgen.", "Depuis ce matin.", [S(O, "Dann ist es noch ganz frisch.", "Alors c’est tout récent.", 0, "⏰")], {c: "a"})),
+    ...maybe(0.6, S(O, "Hast du auch Fieber?", "As-tu aussi de la fièvre ?", 0, "🌡️"),
+      Qc(A("Ja, ein bisschen.", "Oui, un peu.", [S(O, "Dann musst du im Bett bleiben.", "Alors tu dois rester au lit.", 0, "🛏️")], {c: "a"}), A("Nein, kein Fieber.", "Non, pas de fièvre.", [S(O, "Das ist gut!", "C’est bien !", 0, "👍")], {c: "g"}))),
+    S(O, "Du musst dich gut ausruhen.", "Tu dois bien te reposer.", 0, "😴"),
+    S(O, "Hier ist eine Medizin. Nimm sie dreimal am Tag.", "Voici un médicament. Prends-le trois fois par jour.", 0, "💊"),
+    S(O, "Und trink viel warmen Tee.", "Et bois beaucoup de thé chaud.", 0, "🍵"),
+    S(K, "Vielen Dank, Frau Doktor!", "Merci beaucoup, docteur !", 1),
+    S(O, "Gute Besserung!", "Bon rétablissement !", 0, "💚"), S(K, "Auf Wiedersehen!", "Au revoir !", 1)
   ];
 };
 const genHotel = () => {
-  const nn = pk([[3, 0], [2, 0]]).slice(0, 1)[0], N = NUMW(nn), room = NUMW(pk([12, 15, 18]));
+  const N = NUMW(pk([2, 3, 4])), room = NUMW(pk([12, 15, 18]));
   return [
-    S(O, "Guten Abend! Willkommen im Hotel.", "Bonsoir ! Bienvenue à l’hôtel."),
-    S(K, "Guten Abend! Ich habe ein Zimmer reserviert.", "Bonsoir ! J’ai réservé une chambre.", 1),
-    S(O, "Auf welchen Namen?", "À quel nom ?"), S(K, "Auf {n}.", "Au nom de {n}.", 1),
-    S(O, `Für ${N.de} Nächte, richtig?`, `Pour ${N.fr} nuits, c’est bien ça ?`),
-    Qc(A("Ja, genau.", "Oui, c’est ça.", [S(O, "Wunderbar!", "Parfait !")], {c: "g"}),
-       A("Nein, für eine Nacht.", "Non, pour une nuit.", [S(O, "Ah, danke. Ich ändere das.", "Ah, merci. Je corrige.")], {c: "a"})),
-    S(O, `Hier ist Ihr Schlüssel. Zimmer ${room.de}.`, `Voici votre clé. Chambre ${room.fr}.`),
-    S(K, "Wann gibt es Frühstück?", "À quelle heure est le petit-déjeuner ?", 1),
-    S(O, "Von sieben bis zehn Uhr.", "De sept à dix heures."),
-    S(K, "Danke! Gute Nacht!", "Merci ! Bonne nuit !", 1), S(O, "Gute Nacht!", "Bonne nuit !")
+    S(O, "Guten Abend! Willkommen in unserem Hotel.", "Bonsoir ! Bienvenue dans notre hôtel.", 0, "🏨"),
+    S(K, "Guten Abend! Ich habe ein Zimmer reserviert.", "Bonsoir ! J’ai réservé une chambre.", 1, "📅"),
+    S(O, "Sehr gern. Auf welchen Namen?", "Avec plaisir. À quel nom ?"), S(K, "Auf {n}.", "Au nom de {n}.", 1),
+    S(O, `Für ${N.de} Nächte, richtig?`, `Pour ${N.fr} nuits, c’est bien ça ?`, 0, "🌙"),
+    Qc(A("Ja, genau.", "Oui, c’est ça.", [S(O, "Wunderbar!", "Parfait !", 0, "👍")], {c: "g"}),
+       A("Nein, nur für eine Nacht.", "Non, seulement pour une nuit.", [S(O, "Ah, danke. Ich ändere das sofort.", "Ah, merci. Je corrige tout de suite.", 0, "📝")], {c: "a"})),
+    S(O, "Möchten Sie ein Zimmer mit Blick aufs Meer?", "Voulez-vous une chambre avec vue sur la mer ?", 0, "🌊"),
+    Qc(A("Ja, sehr gern!", "Oui, avec plaisir !", [S(O, "Dann bekommen Sie das schönste Zimmer.", "Alors vous aurez la plus belle chambre.", 0, "🌅")], {c: "g", e: "🌊"}),
+       A("Nein, lieber ruhig.", "Non, plutôt au calme.", [S(O, "Dann gebe ich Ihnen ein Zimmer zum Garten.", "Alors je vous donne une chambre sur le jardin.", 0, "🌳")], {c: "a", e: "🌳"})),
+    S(O, `Hier ist Ihr Schlüssel. Sie haben Zimmer ${room.de}.`, `Voici votre clé. Vous avez la chambre ${room.fr}.`, 0, "🔑"),
+    S(K, "Wann gibt es Frühstück?", "À quelle heure est le petit-déjeuner ?", 1, "🍳"),
+    S(O, "Von sieben bis zehn Uhr im Speisesaal.", "De sept heures à dix heures dans la salle à manger.", 0, "☕"),
+    S(K, "Vielen Dank! Gute Nacht!", "Merci beaucoup ! Bonne nuit !", 1), S(O, "Gute Nacht und schlafen Sie gut!", "Bonne nuit et dormez bien !", 0, "🌙")
   ];
 };
-const scLesson = (id, ic, c, cd, de, fr, gen) => ({id, lv: 3, scen: 1, ic, c, cd, t: L(de, fr), build: () => [{t: "scene", gen}]});
+const scLesson = (id, ic, c, cd, de, fr, gen, bg) => ({id, lv: 3, scen: 1, ic, c, cd, t: L(de, fr), build: () => [{t: "scene", gen, bg}]});
 const SCEN = [
-  scLesson("sc-rest", "🍽️", "#ff9f5a", "#d97a33", "Im Restaurant", "Au restaurant", genRestaurant),
-  scLesson("sc-taxi", "🚕", "#ffc83d", "#d9a01a", "Im Taxi", "En taxi", genTaxi),
-  scLesson("sc-help", "🗺️", "#43a3ff", "#2680d9", "Hilfe holen", "Demander de l’aide", genHelp),
-  scLesson("sc-bake", "🍞", "#ff7aa2", "#d0446f", "In der Bäckerei", "À la boulangerie", genBakery),
-  scLesson("sc-doc", "🏥", "#3fc464", "#27a04a", "Beim Arzt", "Chez le médecin", genDoctor),
-  scLesson("sc-hotel", "🏨", "#8a6bff", "#6746de", "Im Hotel", "À l’hôtel", genHotel)
+  scLesson("sc-rest", "🍽️", "#ff9f5a", "#d97a33", "Im Restaurant", "Au restaurant", genRestaurant, "restaurant"),
+  scLesson("sc-taxi", "🚕", "#ffc83d", "#d9a01a", "Im Taxi", "En taxi", genTaxi, "taxi"),
+  scLesson("sc-help", "🗺️", "#43a3ff", "#2680d9", "Hilfe holen", "Demander de l’aide", genHelp, "street"),
+  scLesson("sc-bake", "🍞", "#ff7aa2", "#d0446f", "In der Bäckerei", "À la boulangerie", genBakery, "bakery"),
+  scLesson("sc-doc", "🏥", "#3fc464", "#27a04a", "Beim Arzt", "Chez le médecin", genDoctor, "doctor"),
+  scLesson("sc-hotel", "🏨", "#8a6bff", "#6746de", "Im Hotel", "À l’hôtel", genHotel, "hotel")
 ];
 const combo = (...ss) => ({q: ss[0].q, rq: ss[0].rq, noGender: ss.every(x => x.noGender), w: ss.flatMap(x => x.w)});
 
@@ -1034,7 +1105,7 @@ function streak(p) {
   const list = Object.values(DB.players).sort((a, b) => b.seen - a.seen);
   list.forEach(p => {
     const b = document.createElement("button"); b.className = "chip";
-    b.innerHTML = `<span class="ini" style="--k:${colorOf(p.name)}">${initial(p.name)}</span><span>${p.name}<br><small>⭐ ${p.total}</small></span>`;
+    b.innerHTML = `<span class="ini${p.av ? " pic" : ""}" style="--k:${colorOf(p.name)}">${p.av ? avOf(p.av) : initial(p.name)}</span><span>${p.name}<br><small>⭐ ${p.total}</small></span>`;
     b.onclick = () => { $("nm").value = p.name; document.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === b)); };
     $("chips").appendChild(b);
   });
@@ -1045,8 +1116,23 @@ document.querySelectorAll("[data-me]").forEach(b => b.onclick = () => {
   if (!n) { const i = $("nm"); i.classList.remove("no"); void i.offsetWidth; i.classList.add("no"); i.focus(); return; }
   me = b.dataset.me; target = me === "de" ? "fr" : "de";
   player = getPlayer(n); player.seen = Date.now(); DB.last = player.name; saveDB();
-  if (!player.lv) openLevel(true); else if (needMic()) showMic(); else { renderPath(); show("s-path"); }
+  if (!player.av) openAvatar(true); else if (!player.lv) openLevel(true); else if (needMic()) showMic(); else { renderPath(); show("s-path"); }
 });
+let avSel = "", avFirst = false;
+function openAvatar(first) {
+  avFirst = first; avSel = player.av || ""; $("av-lola").innerHTML = MAS.lola;
+  $("av-q").textContent = me === "de" ? "Wer möchtest du sein?" : "Qui veux-tu être ?";
+  const g = $("av-grid"); g.innerHTML = "";
+  AVS.forEach(a => {
+    const b = document.createElement("button"); b.className = "avt" + (avSel === a.id ? " on" : ""); b.innerHTML = a.svg + `<span>${a.n[me]}</span>`;
+    b.onclick = () => { avSel = a.id; [...g.children].forEach(c => c.classList.toggle("on", c === b)); $("av-go").disabled = false; };
+    g.appendChild(b);
+  });
+  $("av-go").textContent = T.cont[me]; $("av-go").disabled = !avSel; show("s-avatar");
+}
+$("av-back").onclick = () => { if (avFirst) show("s-lang"); else { renderPath(); show("s-path"); } };
+$("av-go").onclick = () => { if (!avSel) return; player.av = avSel; saveDB(); if (avFirst && !player.lv) openLevel(true); else if (avFirst && needMic()) showMic(); else { renderPath(); show("s-path"); } };
+$("p-ini").onclick = () => openAvatar(false);
 const LV = [null,
   {n: L("Anfänger", "Débutant"), d: L("Ich fange ganz neu an. Ich kann noch nicht lesen.", "Je commence tout juste. Je ne sais pas encore lire.")},
   {n: L("Grundkenntnisse", "Bases"), d: L("Ich kenne ein paar Wörter und kann schon lesen.", "Je connais quelques mots et je sais lire.")},
@@ -1101,7 +1187,7 @@ $("p-back").onclick = () => show("s-lang");
 const LL = () => LESSONS.filter(l => l.lv === ((player && player.lv) || 2));
 function renderPath() {
   const p = player, n = p.name, rk = rankOf(p.total), st = streak(p);
-  $("p-ini").textContent = initial(n); $("p-ini").style.setProperty("--k", colorOf(n));
+  if (p.av) { $("p-ini").innerHTML = avOf(p.av); $("p-ini").classList.add("pic"); } else { $("p-ini").textContent = initial(n); $("p-ini").classList.remove("pic"); $("p-ini").style.setProperty("--k", colorOf(n)); }
   $("p-name").textContent = n; paintLv(); $("p-rank").textContent = rk.name[me];
   $("p-hello").textContent = me === "de" ? `Hallo ${n}!` : `Salut ${n} !`;
   $("p-pts").textContent = "⭐ " + p.total; $("p-streak").textContent = "🔥 " + st; $("p-ok").textContent = "✓ " + p.ok;
@@ -1420,6 +1506,15 @@ function renderQuiz(it) {
       if (o === ans) {
         b.classList.add("ok"); [...$("qo").children].forEach(x => x.disabled = true);
         let n = win(wrong === 0 ? 10 : wrong === 1 ? 5 : 2, wrong === 0);
+        if (it.num) {
+          await sayP(target === "de" ? "Ja!" : "Oui !", target); if (!alive()) return;
+          await sayP(full, target); if (!alive()) return;
+          $("ex").insertAdjacentHTML("beforeend", `<div class="batt"><i id="batt-i"></i></div>`);
+          const bar = $("batt-i"); bar.style.setProperty("--dur", "4s"); bar.classList.add("run");
+          await sleep(4100); if (!alive()) return;
+          extra(5);
+          if (!alive()) return; nextItem(); return;
+        }
         await sayP(full, target); if (!alive()) return;
         if (canSpeak()) {
           const first = false; told = true;
@@ -1433,7 +1528,7 @@ function renderQuiz(it) {
         sheetOk(null, {sub: trs && q ? "" : fill(trs || ""), title: pr, pts: n, auto: true, speech: [[pr, target]]}); return;
       }
       b.classList.add("shake"); setTimeout(() => b.classList.remove("shake"), 450); wrong++; slip();
-      await sayP(o, target); if (!alive()) return;
+      await sayP(it.num ? (target === "de" ? "Nein!" : "Non !") : o, target); if (!alive()) return;
       if (wrong >= 2) [...$("qo").children].forEach(x => x.classList.toggle("hl", x.dataset.o === ans));
       busy = false;
     };
@@ -1444,6 +1539,7 @@ function renderQuiz(it) {
 
 /* ---------- Gespräche ---------- */
 let exRO = null;
+const NXT = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" style="display:block;margin:0 auto"><path d="M5 12h13M12 5l7 7-7 7" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const exScroll = () => { const e = $("ex"); e.scrollTop = e.scrollHeight; requestAnimationFrame(() => { e.scrollTop = e.scrollHeight; }); };
 function watchEx() { if (exRO) exRO.disconnect(); if (window.ResizeObserver) { exRO = new ResizeObserver(exScroll); exRO.observe($("ex")); } }
 function addMsg(s, line, tr) {
@@ -1453,9 +1549,16 @@ function addMsg(s, line, tr) {
   $("chat").appendChild(m); exScroll();
   return m;
 }
-function runScene({i, gen}) {
+const STAGE = {"bakery": "<rect width=\"400\" height=\"150\" fill=\"#ffe6c4\"/><rect y=\"0\" width=\"400\" height=\"12\" fill=\"#e8a76a\"/><g fill=\"#a8693a\"><rect x=\"18\" y=\"40\" width=\"170\" height=\"6\" rx=\"2\"/><rect x=\"18\" y=\"82\" width=\"170\" height=\"6\" rx=\"2\"/></g><g fill=\"#e0a458\"><ellipse cx=\"42\" cy=\"32\" rx=\"16\" ry=\"8\"/><ellipse cx=\"76\" cy=\"31\" rx=\"16\" ry=\"8\"/><ellipse cx=\"110\" cy=\"32\" rx=\"16\" ry=\"8\"/><ellipse cx=\"146\" cy=\"31\" rx=\"16\" ry=\"8\"/></g><g fill=\"#c9833a\"><rect x=\"30\" y=\"58\" width=\"26\" height=\"22\" rx=\"10\"/><rect x=\"66\" y=\"58\" width=\"26\" height=\"22\" rx=\"10\"/><rect x=\"102\" y=\"58\" width=\"26\" height=\"22\" rx=\"10\"/><rect x=\"138\" y=\"58\" width=\"26\" height=\"22\" rx=\"10\"/></g><g fill=\"#f2d3a0\"><rect x=\"26\" y=\"96\" width=\"14\" height=\"30\" rx=\"7\" transform=\"rotate(-14 33 110)\"/><rect x=\"52\" y=\"96\" width=\"14\" height=\"30\" rx=\"7\" transform=\"rotate(-6 59 110)\"/><rect x=\"80\" y=\"96\" width=\"14\" height=\"30\" rx=\"7\"/></g><path d=\"M236 120 V66 Q290 4 344 66 V120Z\" fill=\"#8a4b2a\"/><path d=\"M254 120 V72 Q290 30 326 72 V120Z\" fill=\"#ff9a3d\"><animate attributeName=\"fill\" values=\"#ff9a3d;#ffc24d;#ff9a3d\" dur=\"2.4s\" repeatCount=\"indefinite\"/></path><rect y=\"116\" width=\"400\" height=\"34\" fill=\"#b8763f\"/><rect y=\"116\" width=\"400\" height=\"6\" fill=\"#d89558\"/><circle cx=\"360\" cy=\"30\" r=\"14\" fill=\"#fff\" stroke=\"#c9833a\" stroke-width=\"3\"/><path d=\"M360 30 V21 M360 30 L366 34\" stroke=\"#8a4b2a\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>", "taxi": "<rect width=\"400\" height=\"150\" fill=\"#bfe6ff\"/><g fill=\"#fff\" opacity=\".9\"><ellipse cx=\"70\" cy=\"26\" rx=\"30\" ry=\"10\"><animate attributeName=\"cx\" values=\"40;120;40\" dur=\"16s\" repeatCount=\"indefinite\"/></ellipse><ellipse cx=\"300\" cy=\"38\" rx=\"26\" ry=\"8\"><animate attributeName=\"cx\" values=\"320;240;320\" dur=\"14s\" repeatCount=\"indefinite\"/></ellipse></g><g><rect x=\"10\" y=\"40\" width=\"44\" height=\"76\" fill=\"#ff8f6b\"/><rect x=\"60\" y=\"22\" width=\"52\" height=\"94\" fill=\"#8a6bff\"/><rect x=\"118\" y=\"52\" width=\"40\" height=\"64\" fill=\"#ffc83d\"/><rect x=\"250\" y=\"30\" width=\"48\" height=\"86\" fill=\"#43a3ff\"/><rect x=\"304\" y=\"48\" width=\"40\" height=\"68\" fill=\"#3fc464\"/><rect x=\"350\" y=\"36\" width=\"44\" height=\"80\" fill=\"#ff5c8d\"/></g><g fill=\"#fff9d6\" opacity=\".9\"><rect x=\"18\" y=\"50\" width=\"8\" height=\"8\"/><rect x=\"34\" y=\"50\" width=\"8\" height=\"8\"/><rect x=\"18\" y=\"68\" width=\"8\" height=\"8\"/><rect x=\"70\" y=\"34\" width=\"8\" height=\"8\"/><rect x=\"90\" y=\"34\" width=\"8\" height=\"8\"/><rect x=\"70\" y=\"56\" width=\"8\" height=\"8\"/><rect x=\"258\" y=\"42\" width=\"8\" height=\"8\"/><rect x=\"278\" y=\"42\" width=\"8\" height=\"8\"/><rect x=\"312\" y=\"60\" width=\"8\" height=\"8\"/><rect x=\"360\" y=\"48\" width=\"8\" height=\"8\"/><rect x=\"378\" y=\"48\" width=\"8\" height=\"8\"/></g><rect y=\"112\" width=\"400\" height=\"38\" fill=\"#585d6e\"/><g stroke=\"#fff\" stroke-width=\"3\" stroke-dasharray=\"22 16\"><path d=\"M0 134 H400\"/></g><g><animateTransform attributeName=\"transform\" type=\"translate\" values=\"-26 0;30 0;-26 0\" dur=\"7s\" repeatCount=\"indefinite\"/><rect x=\"150\" y=\"92\" width=\"110\" height=\"30\" rx=\"10\" fill=\"#ffd23d\"/><path d=\"M172 94 L186 72 H232 L246 94Z\" fill=\"#ffe066\"/><path d=\"M190 92 L198 76 H214 V92Z M218 92 V76 H230 L238 92Z\" fill=\"#8fd3ff\"/><rect x=\"196\" y=\"62\" width=\"34\" height=\"11\" rx=\"3\" fill=\"#262552\"/><text x=\"213\" y=\"71\" font-size=\"9\" font-weight=\"700\" text-anchor=\"middle\" fill=\"#ffd23d\" font-family=\"sans-serif\">TAXI</text><circle cx=\"178\" cy=\"124\" r=\"11\" fill=\"#262552\"/><circle cx=\"178\" cy=\"124\" r=\"4\" fill=\"#bbb\"/><circle cx=\"234\" cy=\"124\" r=\"11\" fill=\"#262552\"/><circle cx=\"234\" cy=\"124\" r=\"4\" fill=\"#bbb\"/><circle cx=\"257\" cy=\"104\" r=\"4\" fill=\"#fff6a6\"/></g>", "restaurant": "<rect width=\"400\" height=\"150\" fill=\"#f6b99c\"/><rect y=\"0\" width=\"400\" height=\"10\" fill=\"#c7623c\"/><g stroke=\"#e49c7a\" stroke-width=\"2\" opacity=\".6\"><path d=\"M0 40 H400 M0 70 H400\"/></g><rect x=\"26\" y=\"26\" width=\"84\" height=\"64\" rx=\"6\" fill=\"#9ad6ff\" stroke=\"#fff\" stroke-width=\"6\"/><path d=\"M68 26 V90 M26 58 H110\" stroke=\"#fff\" stroke-width=\"4\"/><path d=\"M20 22 Q36 60 22 96 H32 Q44 60 34 22Z\" fill=\"#e8454d\"/><path d=\"M116 22 Q100 60 114 96 H104 Q92 60 102 22Z\" fill=\"#e8454d\"/><g><line x1=\"180\" y1=\"0\" x2=\"180\" y2=\"28\" stroke=\"#6b3a1f\" stroke-width=\"3\"/><path d=\"M164 44 Q180 18 196 44Z\" fill=\"#ffd23d\"/><ellipse cx=\"180\" cy=\"46\" rx=\"14\" ry=\"4\" fill=\"#fff6a6\"/><line x1=\"300\" y1=\"0\" x2=\"300\" y2=\"24\" stroke=\"#6b3a1f\" stroke-width=\"3\"/><path d=\"M284 40 Q300 14 316 40Z\" fill=\"#ffd23d\"/><ellipse cx=\"300\" cy=\"42\" rx=\"14\" ry=\"4\" fill=\"#fff6a6\"/></g><rect x=\"150\" y=\"96\" width=\"200\" height=\"12\" rx=\"3\" fill=\"#fff\"/><g fill=\"#e8454d\"><rect x=\"150\" y=\"96\" width=\"25\" height=\"12\"/><rect x=\"200\" y=\"96\" width=\"25\" height=\"12\"/><rect x=\"250\" y=\"96\" width=\"25\" height=\"12\"/><rect x=\"300\" y=\"96\" width=\"25\" height=\"12\"/></g><rect x=\"160\" y=\"108\" width=\"12\" height=\"42\" fill=\"#8a5a33\"/><rect x=\"328\" y=\"108\" width=\"12\" height=\"42\" fill=\"#8a5a33\"/><ellipse cx=\"205\" cy=\"94\" rx=\"22\" ry=\"5\" fill=\"#fff\" stroke=\"#ddd\"/><ellipse cx=\"295\" cy=\"94\" rx=\"22\" ry=\"5\" fill=\"#fff\" stroke=\"#ddd\"/><rect y=\"132\" width=\"400\" height=\"18\" fill=\"#a8693a\"/>", "hotel": "<rect width=\"400\" height=\"150\" fill=\"#d6e4ff\"/><rect y=\"118\" width=\"400\" height=\"32\" fill=\"#8a6bff\" opacity=\".35\"/><rect x=\"24\" y=\"22\" width=\"130\" height=\"68\" rx=\"6\" fill=\"#6b4a2a\"/><g fill=\"#ffd23d\"><circle cx=\"46\" cy=\"42\" r=\"6\"/><circle cx=\"76\" cy=\"42\" r=\"6\"/><circle cx=\"106\" cy=\"42\" r=\"6\"/><circle cx=\"136\" cy=\"42\" r=\"6\"/><circle cx=\"46\" cy=\"70\" r=\"6\"/><circle cx=\"76\" cy=\"70\" r=\"6\"/><circle cx=\"106\" cy=\"70\" r=\"6\"/><circle cx=\"136\" cy=\"70\" r=\"6\"/></g><g stroke=\"#ffd23d\" stroke-width=\"3\"><path d=\"M46 48 v12 M76 48 v12 M106 48 v12 M136 48 v12\"/></g><rect x=\"180\" y=\"96\" width=\"210\" height=\"40\" rx=\"6\" fill=\"#a8693a\"/><rect x=\"180\" y=\"92\" width=\"210\" height=\"8\" rx=\"3\" fill=\"#d89558\"/><path d=\"M262 92 q16 -22 32 0Z\" fill=\"#ffd23d\"/><circle cx=\"278\" cy=\"68\" r=\"4\" fill=\"#ffd23d\"/><circle cx=\"350\" cy=\"40\" r=\"22\" fill=\"#fff\" stroke=\"#6b4a2a\" stroke-width=\"4\"/><path d=\"M350 40 V26 M350 40 L360 46\" stroke=\"#262552\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M168 136 q-6 -24 10 -28 q8 14 -2 28Z\" fill=\"#3fc464\"/><path d=\"M176 136 q8 -26 -6 -34 q-12 12 0 34Z\" fill=\"#27a04a\"/>", "doctor": "<rect width=\"400\" height=\"150\" fill=\"#d9f5ec\"/><rect y=\"118\" width=\"400\" height=\"32\" fill=\"#b4e3d2\"/><rect x=\"30\" y=\"20\" width=\"60\" height=\"60\" rx=\"10\" fill=\"#fff\" stroke=\"#e8454d\" stroke-width=\"4\"/><path d=\"M60 32 V68 M42 50 H78\" stroke=\"#e8454d\" stroke-width=\"10\" stroke-linecap=\"round\"/><rect x=\"200\" y=\"86\" width=\"150\" height=\"26\" rx=\"6\" fill=\"#fff\" stroke=\"#9bb\" stroke-width=\"3\"/><rect x=\"200\" y=\"74\" width=\"40\" height=\"14\" rx=\"7\" fill=\"#bfe6ff\"/><rect x=\"206\" y=\"112\" width=\"6\" height=\"22\" fill=\"#9bb\"/><rect x=\"338\" y=\"112\" width=\"6\" height=\"22\" fill=\"#9bb\"/><rect x=\"130\" y=\"16\" width=\"52\" height=\"96\" fill=\"#8fd3ff\" opacity=\".6\"/><g stroke=\"#fff\" stroke-width=\"3\"><path d=\"M142 16 V112 M156 16 V112 M170 16 V112\"/></g><rect x=\"300\" y=\"24\" width=\"70\" height=\"46\" rx=\"4\" fill=\"#fff\" stroke=\"#9bb\" stroke-width=\"3\"/><path d=\"M310 36 H360 M310 46 H350 M310 56 H356\" stroke=\"#9bb\" stroke-width=\"3\"/>", "street": "<rect width=\"400\" height=\"150\" fill=\"#bfe6ff\"/><circle cx=\"350\" cy=\"30\" r=\"16\" fill=\"#ffe066\"/><g fill=\"#3fc464\"><circle cx=\"40\" cy=\"62\" r=\"26\"/><circle cx=\"70\" cy=\"70\" r=\"20\"/><circle cx=\"330\" cy=\"70\" r=\"24\"/></g><g fill=\"#8a5a33\"><rect x=\"36\" y=\"80\" width=\"8\" height=\"40\"/><rect x=\"326\" y=\"86\" width=\"8\" height=\"34\"/></g><rect y=\"116\" width=\"400\" height=\"34\" fill=\"#7bd68a\"/><path d=\"M130 150 Q190 120 250 150Z\" fill=\"#e9d5a8\"/><rect x=\"186\" y=\"40\" width=\"8\" height=\"84\" fill=\"#6b4a2a\"/><path d=\"M194 46 H246 L256 56 L246 66 H194Z\" fill=\"#ff9f5a\"/><path d=\"M186 74 H138 L128 84 L138 94 H186Z\" fill=\"#43a3ff\"/><circle cx=\"205\" cy=\"56\" r=\"3\" fill=\"#fff\"/><circle cx=\"170\" cy=\"84\" r=\"3\" fill=\"#fff\"/><g fill=\"#ff5c8d\"><circle cx=\"290\" cy=\"130\" r=\"4\"/><circle cx=\"300\" cy=\"136\" r=\"4\"/><circle cx=\"280\" cy=\"138\" r=\"4\"/></g>"};
+const stageSvg = k => `<svg viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${STAGE[k]}</svg>`;
+function setProp(v) {
+  const p = $("stg-p"); if (!p || !v) return;
+  if (v === "$") { const st = $("stage"); for (let i = 0; i < 12; i++) { const c = document.createElement("span"); c.className = "coin"; c.textContent = i % 3 ? "💶" : "💰"; c.style.left = (4 + Math.random() * 88) + "%"; c.style.animationDelay = (Math.random() * 1.1).toFixed(2) + "s"; st.appendChild(c); setTimeout(() => c.remove(), 3200); } p.innerHTML = '<span>💶</span>'; return; }
+  p.innerHTML = `<span>${v}</span>`;
+}
+function runScene({i, gen, bg}) {
   steps = gen ? gen() : JSON.parse(JSON.stringify(SCENES[i])); si = 0; lastLine = "";
-  $("ex").innerHTML = '<div id="chat"></div>'; $("t-ear").style.display = "block";
+  $("ex").innerHTML = (bg ? `<div id="stage"><div class="bg">${stageSvg(bg)}</div><div class="pr" id="stg-p"></div></div>` : "") + '<div id="chat"></div>'; $("t-ear").style.display = "block";
   watchEx(); step();
 }
 function step() {
@@ -1470,7 +1573,7 @@ function step() {
     const my = token;
     const choose = (o, spoken) => {
       win(spoken ? 8 : 5, true);
-      addMsg({w: K}, o.t[target], o.t[me]);
+      addMsg({w: K}, o.t[target], o.t[me]); setProp(o.v || o.e);
       steps.splice(si, 1, ...o.r); step();
     };
     s.ch.forEach(o => {
@@ -1486,23 +1589,23 @@ function step() {
         fail: () => hint(P.tap)
       };
       hint(P.ch);
-      say(P.ch[me], me, () => setTimeout(() => { if (my === token) cdListen(v, my); }, 500));
-    } else hint(P.tap);
+      setTimeout(() => { if (my === token) cdListen(v, my); }, 400);
+    } else hint(P.ch);
     return;
   }
   const line = fill(s.t[target]), tr = fill(s.t[me]), go = () => { si++; step(); };
   lastLine = line;
-  const m = addMsg(s, line, tr); if (s.rep) m.classList.add("live");
+  const m = addMsg(s, line, tr); if (s.rep) m.classList.add("live"); setProp(s.v);
   n.onclick = go;
   const my = token;
   if (!s.rep) {
-    n.style.display = "block"; n.textContent = "▶";
+    n.style.display = "block"; n.innerHTML = NXT;
     say(line, target, () => setTimeout(() => { if (my === token) go(); }, 700)); return;
   }
   if (!canSpeak()) {
     const first = false; told = true;
     say(line, target, () => { if (first) say(P.rep[me], me); });
-    n.style.display = "block"; n.textContent = "▶"; return;
+    n.style.display = "block"; n.innerHTML = NXT; return;
   }
   let att = 0;
   const go2 = () => setTimeout(() => { if (my === token) cdListen(o, my); }, 500);
@@ -1521,10 +1624,9 @@ function step() {
   });
 }
 function dialogPraise(my, next) {
-  const w = praise(), h = $("hint");
-  $("mic").style.display = "none"; $("cdbar").style.display = "none";
-  h.textContent = "✓ " + w; h.style.background = "#9be8b4"; h.style.display = "inline-block";
-  setTimeout(() => { if (my === token) say(w, target, () => { if (my === token) setTimeout(next, 250); }); }, 350);
+  /* nur visuell: kein Lob, kein Ton */
+  $("mic").style.display = "none"; $("cdbar").style.display = "none"; $("hint").style.display = "none";
+  setTimeout(() => { if (my === token) next(); }, 550);
 }
 $("t-ear").onclick = () => {
   const s = steps[si]; if (!s || !lastLine) return;
@@ -1709,7 +1811,7 @@ function cdListen(o, my, manual) {
     const rs = Array.from(e.results);
     last = rs.map(x => x[0].transcript).join(" ");
     const full = (base + " " + last).trim(); lg("result " + full.slice(0, 24));
-    $("dbg").textContent = "👂 " + full;
+    const shown = rs[rs.length - 1][0].transcript.trim(); $("dbg").textContent = "👂 " + (shown.length > 60 ? "…" + shown.slice(-58) : shown);
     const prev = (base + " " + rs.slice(0, -1).map(x => x[0].transcript).join(" ")).trim();
     const texts = [full, ...Array.from(rs[rs.length - 1]).slice(1).map(a => (prev + " " + a.transcript).trim())];
     o.c.forEach((c, i) => {
