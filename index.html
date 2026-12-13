@@ -114,10 +114,57 @@ h1{font-size:32px;line-height:1.1;margin:6px 0 4px}
   </div>
 </div>
 
+<!-- Stufe, Mikro, Gespräche -->
+<style>
+.fun{background:radial-gradient(circle at 8% 5%,rgba(255,200,61,.38) 0 90px,transparent 91px),radial-gradient(circle at 94% 12%,rgba(255,92,141,.26) 0 100px,transparent 101px),radial-gradient(circle at 4% 62%,rgba(67,163,255,.26) 0 130px,transparent 131px),radial-gradient(circle at 98% 80%,rgba(63,196,100,.28) 0 110px,transparent 111px),linear-gradient(#e0f0ff,#fff1e0) fixed}
+.lvw{max-width:560px;margin:0 auto;padding:14px 16px 24px}
+.lvw .say{margin:10px 0 18px}
+.lvb{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#fff;border:3px solid var(--line);border-bottom-width:6px;border-radius:20px;padding:14px;margin:0 0 12px;font-size:20px;font-weight:700}
+.lvb small{display:block;font-size:15px;font-weight:500;color:var(--mute);margin-top:2px}
+.lvb.on{border-color:var(--blue);background:#e4f2ff;color:var(--blue-d)}
+.lvb.on small{color:var(--blue-d)}
+.sig{display:flex;align-items:flex-end;gap:3px;height:34px;flex:none;width:36px}
+.sig i{width:9px;border-radius:3px;background:#cfe6f7}
+.sig i:nth-child(1){height:11px}.sig i:nth-child(2){height:22px}.sig i:nth-child(3){height:33px}
+.sig i.f{background:#1e90d6}
+.btn:disabled{opacity:.4;box-shadow:none;cursor:default}
+.btn.ghost{background:#fff;color:var(--mute);box-shadow:0 5px 0 var(--line);border:3px solid var(--line);margin-top:14px}
+.micbig{font-size:92px;line-height:1.1;margin:30px 0 6px;animation:bob 2.4s ease-in-out infinite}
+.lvchip{border:3px solid var(--line);border-bottom-width:5px;border-radius:20px;background:#fff;padding:5px 10px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px;flex:none}
+.lvchip .sig{height:18px;width:20px;gap:2px}.lvchip .sig i{width:5px}
+.lvchip .sig i:nth-child(1){height:6px}.lvchip .sig i:nth-child(2){height:12px}.lvchip .sig i:nth-child(3){height:18px}
+.scg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.scb{position:relative;background:#fff;border:3px solid var(--c);border-bottom-width:7px;border-radius:22px;padding:14px 8px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:18px;font-weight:700}
+.scb .sci{font-size:50px;line-height:1.15}
+.scb small{font-size:13px;font-weight:500;color:var(--mute)}
+.scb .nb{top:-10px;left:auto;right:8px}
+.batt{height:26px;border:3px solid var(--ink);border-radius:9px;position:relative;margin:16px auto 0;width:min(70%,320px);padding:2px;background:#fff}
+.batt::after{content:"";position:absolute;right:-10px;top:6px;width:6px;height:9px;background:var(--ink);border-radius:0 3px 3px 0}
+.batt i{display:block;height:100%;width:100%;border-radius:5px;background:#3fc464}
+.batt i.run{animation:drain var(--dur,3s) linear forwards}
+@keyframes drain{0%{width:100%;background:#3fc464}55%{background:#ffc83d}100%{width:0;background:#ff5c4d}}
+</style>
+<div id="s-level" class="screen fun"><div class="lvw">
+  <div class="p-top" style="padding:0"><button class="ib" id="lv-back" aria-label="Zurück">⬅</button></div>
+  <div class="say"><div class="av" id="lv-av"></div><div class="bub"><div class="bub-t" id="lv-q"></div></div></div>
+  <div id="lv-opts"></div>
+  <button class="btn" id="lv-go" disabled></button>
+</div></div>
+<div id="s-mic" class="screen fun"><div class="lvw" style="text-align:center">
+  <div class="micbig">🎤</div>
+  <h1 id="mc-t"></h1><p id="mc-s" style="color:var(--mute);font-weight:500;font-size:18px;margin:8px 8px 26px"></p>
+  <button class="btn" id="mc-yes"></button>
+  <button class="btn ghost" id="mc-no"></button>
+</div></div>
+<div id="s-scen" class="screen fun"><div class="lvw">
+  <div class="p-top" style="padding:0 0 10px"><button class="ib" id="sc-back" aria-label="Zurück">⬅</button><div class="who"><h1 id="sc-t" style="margin:0 0 0 8px"></h1></div></div>
+  <div class="scg" id="sc-grid"></div>
+</div></div>
+
 <!-- Lernpfad -->
 <div id="s-path" class="screen">
 <style>
-#s-path{background:linear-gradient(#d9edff,var(--bg) 45%)}
+#s-path{background:radial-gradient(circle at 8% 4%,rgba(255,200,61,.38) 0 90px,transparent 91px),radial-gradient(circle at 96% 10%,rgba(255,92,141,.24) 0 100px,transparent 101px),radial-gradient(circle at 3% 60%,rgba(67,163,255,.26) 0 130px,transparent 131px),radial-gradient(circle at 99% 78%,rgba(63,196,100,.28) 0 110px,transparent 111px),linear-gradient(#d9edff,#fff1e0) fixed}
 .p-top{display:flex;align-items:center;gap:10px;padding:12px 14px 4px;max-width:560px;margin:0 auto}
 .who{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
 .who b{font-size:20px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -165,7 +212,7 @@ h1{font-size:32px;line-height:1.1;margin:6px 0 4px}
 .sec::before,.sec::after{content:"";flex:1;height:3px;border-radius:2px;background:var(--line)}
 .node.gm .nc{border-radius:30px}
 </style>
-  <div class="p-top"><button class="ib" id="p-back" aria-label="Zurück">⬅</button><div class="who"><div class="ini" id="p-ini"></div><div style="min-width:0"><b id="p-name"></b><span id="p-rank"></span></div></div><button class="ib" id="p-stat" aria-label="Statistik">📊</button></div>
+  <div class="p-top"><button class="ib" id="p-back" aria-label="Zurück">⬅</button><div class="who"><div class="ini" id="p-ini"></div><div style="min-width:0"><b id="p-name"></b><span id="p-rank"></span></div></div><button class="lvchip" id="p-lv"></button><button class="ib" id="p-stat" aria-label="Statistik">📊</button></div>
   <div class="banner"><b id="p-hello"></b><div class="b-row"><span id="p-pts"></span><span id="p-streak"></span><span id="p-ok"></span></div><div class="rbar"><i id="p-rbar"></i></div><small id="p-rtxt"></small></div>
   <div id="path"></div>
   <div class="scrim" id="scrim"></div>
@@ -335,6 +382,8 @@ h1{font-size:32px;line-height:1.1;margin:6px 0 4px}
 .qb.emo{font-size:clamp(54px,11vw,84px)}
 .qb.numq{font-size:clamp(40px,9vw,64px);min-height:clamp(80px,13vh,110px)}
 .qpic.sm span{font-size:40px;line-height:1.25;word-break:keep-all}
+.cap:empty{display:none}
+.cbi{align-items:center;justify-content:center;text-align:center}
 .qb.ok{background:var(--k);color:#fff}
 .qb.hl{animation:pulse 1s infinite}
 .qb.shake{animation:sh .4s}
@@ -451,7 +500,7 @@ const avHTML = w => w === O ? MAS.lola : w === B ? MAS.bruno : `<div class="kid"
 /* ---------- Texte ---------- */
 const T = {
   cont: L("Weiter", "Continuer"), start: L("Los!", "Partons !"), said: L("Gesagt ✓", "Dit ✓"),
-  newW: L("Neues Wort", "Nouveau mot"), say: L("Sprich nach", "Répète"), match: L("Finde die Paare", "Trouve les paires"),
+  newW: L("Neues Wort", "Nouveau mot"), say: L("", ""), match: L("Finde die Paare", "Trouve les paires"),
   recall: L("Weißt du es noch?", "Tu t’en souviens ?"),
   later: L("Das üben wir nochmal!", "On s’entraîne encore !"), pairs: L("Alle Paare gefunden!", "Toutes les paires !"),
   done: L("Lektion geschafft!", "Leçon terminée !"),
@@ -513,6 +562,14 @@ const SETS = {
   family: {q: Q, rq: L("Wer ist das?", "Qui est-ce ?"), w: [W("👩", "die Mama", "maman"), W("👨", "der Papa", "papa"), W("👶", "das Baby", "le bébé"), W("👵", "die Oma", "mamie"), W("👴", "der Opa", "papi"), W("👦", "der Junge", "le garçon"), W("👧", "das Mädchen", "la fille"), W("👪", "die Familie", "la famille")]},
   vehicles: {q: Q, rq: RQ, w: [W("🚗", "das Auto", "la voiture"), W("🚌", "der Bus", "le bus"), W("🚆", "der Zug", "le train"), W("🚲", "das Fahrrad", "le vélo"), W("✈️", "das Flugzeug", "l’avion"), W("🚢", "das Schiff", "le bateau"), W("🚜", "der Traktor", "le tracteur"), W("🏍️", "das Motorrad", "la moto"), W("🚁", "der Hubschrauber", "l’hélicoptère")]}
 };
+Object.assign(SETS, {
+  city: {q: Q, rq: RQ, w: [W("🏫", "die Schule", "l’école"), W("🏥", "das Krankenhaus", "l’hôpital"), W("🏪", "der Laden", "le magasin"), W("🏦", "die Bank", "la banque"), W("🌳", "der Park", "le parc"), W("🚉", "der Bahnhof", "la gare"), W("⛪", "die Kirche", "l’église"), W("🏨", "das Hotel", "l’hôtel"), W("🌉", "die Brücke", "le pont"), W("🏠", "das Haus", "la maison"), W("🍴", "das Restaurant", "le restaurant"), W("🚏", "die Haltestelle", "l’arrêt de bus")]},
+  home: {q: Q, rq: RQ, w: [W("🛏️", "das Bett", "le lit"), W("🚪", "die Tür", "la porte"), W("💺", "der Stuhl", "la chaise"), W("🛁", "die Badewanne", "la baignoire"), W("🚿", "die Dusche", "la douche"), W("🛋️", "das Sofa", "le canapé"), W("💡", "die Lampe", "la lampe"), W("🖼️", "das Bild", "le tableau"), W("📺", "der Fernseher", "la télévision"), W("🔑", "der Schlüssel", "la clé"), W("🕰️", "die Uhr", "l’horloge"), W("🍳", "die Pfanne", "la poêle")]},
+  verbs: {noGender: 1, q: L("Zeig: {w}!", "Montre : {w} !"), rq: L("Was macht er?", "Que fait-il ?"), w: [W("🍴", "essen", "manger"), W("🍹", "trinken", "boire"), W("😴", "schlafen", "dormir"), W("🏃", "laufen", "courir"), W("🏊", "schwimmen", "nager"), W("📖", "lesen", "lire"), W("🎨", "malen", "peindre"), W("🎤", "singen", "chanter"), W("💃", "tanzen", "danser"), W("⚽", "spielen", "jouer"), W("✏️", "schreiben", "écrire"), W("😂", "lachen", "rire"), W("😢", "weinen", "pleurer")]},
+  weather: {q: Q, rq: RQ, w: [W("☀️", "die Sonne", "le soleil"), W("🌧️", "der Regen", "la pluie"), W("☁️", "die Wolke", "le nuage"), W("❄️", "der Schnee", "la neige"), W("🌈", "der Regenbogen", "l’arc-en-ciel"), W("⚡", "der Blitz", "l’éclair"), W("🌙", "der Mond", "la lune"), W("⭐", "der Stern", "l’étoile"), W("💨", "der Wind", "le vent"), W("☂️", "der Regenschirm", "le parapluie"), W("⛄", "der Schneemann", "le bonhomme de neige")]},
+  adj: {noGender: 1, q: QZ, rq: L("Wie ist das?", "Comment est-ce ?"), w: [W("🔥", "heiß", "chaud"), W("❄️", "kalt", "froid"), W("🐘", "groß", "grand"), W("🐭", "klein", "petit"), W("😊", "glücklich", "heureux"), W("😢", "traurig", "triste"), W("😴", "müde", "fatigué"), W("😋", "lecker", "délicieux"), W("🐢", "langsam", "lent"), W("🐆", "schnell", "rapide"), W("😠", "wütend", "en colère"), W("😮", "überrascht", "surpris")]},
+  menu: {q: Q, rq: RQ, w: [W("💧", "das Wasser", "l’eau"), W("🍼", "die Milch", "le lait"), W("🍵", "der Tee", "le thé"), W("☕", "der Kaffee", "le café"), W("🍹", "der Saft", "le jus"), W("🍝", "die Nudeln", "les pâtes"), W("🍲", "die Suppe", "la soupe"), W("🍔", "der Burger", "le hamburger"), W("🍟", "die Pommes", "les frites"), W("🍰", "der Kuchen", "le gâteau"), W("🍫", "die Schokolade", "le chocolat"), W("🍚", "der Reis", "le riz"), W("🍗", "das Hähnchen", "le poulet"), W("🍳", "das Ei", "l’œuf")]}
+});
 const dat = d => d.replace(/^(der|das) /, "zum ").replace(/^die /, "zur ");
 const acc = d => d.replace(/^der /, "den ");
 const advQ = (k, w) => k === "where" ? L(`Wo ist ${w.de}?`, `Où est ${w.fr} ?`)
@@ -638,15 +695,24 @@ const SCENES = [
 ];
 
 /* Tippen und Sprechen wechseln sich ab; Wörter kommen in Gruppen, damit sie oft wiederholt werden */
-const wordLesson = (set, extra = []) => () => {
-  const ws = shuffle(set.w), groups = [ws.slice(0, 4)];
-  for (let i = 4; i < ws.length; i += 3) groups.push(ws.slice(i, i + 3));
+const wordLesson = (set, extra = [], lv = 2, n = 14) => () => {
+  let ws = shuffle(set.w);
+  if (lv === 1) ws = ws.slice(0, 6); else if (lv === 3) ws = ws.slice(0, n);
+  const groups = [];
+  if (lv === 2) { groups.push(ws.slice(0, 4)); for (let i = 4; i < ws.length; i += 3) groups.push(ws.slice(i, i + 3)); }
+  else { const gs = lv === 1 ? 3 : 4; for (let i = 0; i < ws.length; i += gs) groups.push(ws.slice(i, i + gs)); }
   const items = [], learned = [], pick5 = a => shuffle(a).slice(0, 5);
   groups.forEach((g, gi) => {
     g.forEach(w => { items.push({t: "new", w}); learned.push(w); });
     const pool = [...learned];
     shuffle(g).forEach(w => items.push({t: "pick", w, set, pool}));
     items.push({t: "say", w: g[0]});
+    if (lv === 1) { if (g[1]) items.push({t: "say", w: g[1]}); return; }
+    if (lv === 3) {
+      g.slice(1, 3).forEach(w => items.push({t: "say", w}));
+      if (gi > 0) { shuffle(learned.filter(w => !g.includes(w))).slice(0, 2).forEach(w => items.push({t: "recall", w, set})); items.push({t: "match", ws: pick5(learned)}); }
+      return;
+    }
     if (gi > 0) {
       const old = learned.filter(w => !g.includes(w));
       items.push({t: "recall", w: shuffle(old)[0], set}, {t: "match", ws: pick5(learned)});
@@ -654,7 +720,9 @@ const wordLesson = (set, extra = []) => () => {
     }
   });
   const last = shuffle(ws);
-  items.push({t: "recall", w: last[0], set}, {t: "pick", w: last[1], set, pool: ws}, {t: "match", ws: pick5(ws)});
+  if (lv === 1) last.slice(0, 2).forEach(w => items.push({t: "pick", w, set, pool: ws}));
+  else if (lv === 3) items.push({t: "recall", w: last[0], set}, {t: "recall", w: last[1], set}, {t: "pick", w: last[2], set, pool: ws}, {t: "match", ws: pick5(ws)}, {t: "say", w: last[3]}, {t: "say", w: last[4]});
+  else items.push({t: "recall", w: last[0], set}, {t: "pick", w: last[1], set, pool: ws}, {t: "match", ws: pick5(ws)});
   return [...items, ...extra];
 };
 
@@ -754,27 +822,186 @@ const calcLesson = () => {
   };
   return [...shuffle(add).slice(0, 6).sort((x, y) => x[0] + x[1] - y[0] - y[1]).map(x => mk(x[0], x[1], true)), ...shuffle(sub).slice(0, 4).map(x => mk(x[0], x[1], false))];
 };
-const SEC = {a: L("Erste Schritte", "Premiers pas"), b: L("Ich und mein Körper", "Moi et mon corps"), c: L("Zuhause", "À la maison"), d: L("Tiere und Essen", "Animaux et repas"), e: L("Unterwegs", "En route")};
+
+/* ---------- Gespräche für Stufe 3: jedes Mal anders ---------- */
+const pk = a => a[Math.floor(Math.random() * a.length)];
+const pk2 = a => shuffle(a).slice(0, 2);
+const NUMW = n => [...SETS.numbers.w, ...SETS.count.w][n - 1];
+const price = () => { const n = pk([4, 6, 8, 12, 15, 20]), w = NUMW(n); return [w.de, w.fr]; };
+const genRestaurant = () => {
+  const drinks = [["ein Wasser", "de l’eau", "💧"], ["einen Apfelsaft", "un jus de pomme", "🍹"], ["eine Milch", "du lait", "🍼"], ["einen Tee", "un thé", "🍵"]];
+  const mains = [["eine Pizza", "une pizza", "🍕"], ["Nudeln", "des pâtes", "🍝"], ["eine Suppe", "une soupe", "🍲"], ["einen Burger", "un hamburger", "🍔"], ["Pommes", "des frites", "🍟"], ["Reis mit Hähnchen", "du riz au poulet", "🍗"]];
+  const sweets = [["ein Eis", "une glace", "🍦"], ["einen Kuchen", "un gâteau", "🍰"], ["einen Keks", "un biscuit", "🍪"]];
+  const hi = pk([["Guten Tag! Willkommen im Restaurant.", "Bonjour ! Bienvenue au restaurant."], ["Hallo! Schön, dass ihr da seid!", "Salut ! Contents de vous voir !"]]);
+  const nn = pk([["zwei", "deux"], ["drei", "trois"]]), pr = price();
+  const opt = x => A(`Ich möchte ${x[0]}.`, `Je voudrais ${x[1]}.`, [S(O, `Sehr gern! ${x[2]}`, `Avec plaisir ! ${x[2]}`)], {e: x[2]});
+  const sw = pk(sweets);
+  return [
+    S(O, hi[0], hi[1]), S(O, "Wie viele Personen seid ihr?", "Vous êtes combien ?"),
+    S(K, `Wir sind ${nn[0]}.`, `Nous sommes ${nn[1]}.`, 1),
+    S(O, "Hier ist die Speisekarte.", "Voici la carte."), S(K, "Danke!", "Merci !", 1),
+    S(O, "Was möchtet ihr trinken?", "Qu’est-ce que vous voulez boire ?"), Qc(...pk2(drinks).map(opt)),
+    S(O, "Und was möchtest du essen?", "Et qu’est-ce que tu veux manger ?"), Qc(...pk2(mains).map(opt)),
+    S(B, "Mmm, das riecht lecker!", "Miam, ça sent bon !"), S(K, "Sehr lecker!", "C’est très bon !", 1),
+    S(O, "Möchtet ihr einen Nachtisch?", "Vous voulez un dessert ?"),
+    Qc(opt(sw), A("Nein, danke.", "Non, merci.", [S(O, "Kein Problem!", "Pas de problème !")], {c: "a"})),
+    S(K, "Die Rechnung, bitte!", "L’addition, s’il vous plaît !", 1),
+    S(O, `Das macht ${pr[0]} Euro.`, `Ça fait ${pr[1]} euros.`), S(K, "Hier, bitte.", "Voilà.", 1),
+    S(O, "Danke! Auf Wiedersehen!", "Merci ! Au revoir !"), S(K, "Auf Wiedersehen!", "Au revoir !", 1)
+  ];
+};
+const genTaxi = () => {
+  const d = pk([["zum Bahnhof", "à la gare"], ["zum Flughafen", "à l’aéroport"], ["zum Hotel", "à l’hôtel"], ["zur Schule", "à l’école"], ["zum Park", "au parc"]]);
+  const mins = pk([[NUMW(10), "zehn"], [NUMW(15), "fünfzehn"], [NUMW(20), "zwanzig"]]).slice(0, 1)[0], pr = price();
+  return [
+    S(O, "Guten Tag! Wohin möchten Sie?", "Bonjour ! Où voulez-vous aller ?"),
+    S(K, `Ich möchte ${d[0]}, bitte.`, `Je voudrais aller ${d[1]}, s’il vous plaît.`, 1),
+    S(O, "Kein Problem! Steigen Sie ein.", "Pas de problème ! Montez."),
+    S(O, "Haben Sie Gepäck?", "Vous avez des bagages ?"),
+    Qc(A("Ja, einen Koffer.", "Oui, une valise.", [S(O, "Ich lege ihn in den Kofferraum.", "Je le mets dans le coffre.")], {e: "💼"}),
+       A("Nein, nur eine Tasche.", "Non, juste un sac.", [S(O, "Gut, dann los!", "Bien, on y va !")], {e: "👜"})),
+    S(K, "Wie lange dauert es?", "Ça prend combien de temps ?", 1),
+    S(O, `Etwa ${mins.de} Minuten.`, `Environ ${mins.fr} minutes.`),
+    S(O, "So, wir sind da.", "Voilà, nous sommes arrivés."),
+    S(K, "Wie viel kostet das?", "Ça coûte combien ?", 1),
+    S(O, `Das macht ${pr[0]} Euro.`, `Ça fait ${pr[1]} euros.`),
+    S(K, "Hier, bitte. Stimmt so.", "Voilà. Gardez la monnaie.", 1),
+    S(O, "Danke! Einen schönen Tag noch!", "Merci ! Bonne journée !"), S(K, "Danke, Ihnen auch!", "Merci, à vous aussi !", 1)
+  ];
+};
+const genHelp = () => {
+  if (Math.random() < 0.45) return [
+    S(O, "Hallo! Du siehst traurig aus.", "Salut ! Tu as l’air triste."),
+    S(K, "Ich habe meine Mama verloren.", "J’ai perdu ma maman.", 1),
+    S(O, "Keine Angst! Wie heißt du?", "N’aie pas peur ! Comment tu t’appelles ?"),
+    S(K, "Ich heiße {n}.", "Je m’appelle {n}.", 1),
+    S(O, "Wie sieht deine Mama aus?", "Comment est ta maman ?"),
+    Qc(A("Sie hat lange Haare.", "Elle a les cheveux longs.", [S(O, "Gut, wir suchen sie zusammen.", "Bien, on la cherche ensemble.")], {e: "👩"}),
+       A("Sie trägt eine rote Jacke.", "Elle porte une veste rouge.", [S(O, "Super, das hilft uns.", "Super, ça nous aide.")], {e: "👚"})),
+    S(O, "Komm, wir fragen die Polizei.", "Viens, on demande à la police."),
+    S(K, "Können Sie mir helfen?", "Vous pouvez m’aider ?", 1),
+    S(B, "Natürlich! Wir rufen deine Mama aus.", "Bien sûr ! On appelle ta maman."),
+    S(O, "Da ist sie ja! Alles gut!", "La voilà ! Tout va bien !"), S(K, "Mama! Danke!", "Maman ! Merci !", 1)
+  ];
+  const p = pk([["den Bahnhof", "la gare"], ["die Apotheke", "la pharmacie"], ["den Park", "le parc"], ["das Krankenhaus", "l’hôpital"], ["die Schule", "l’école"]]);
+  const turn = pk([["links", "à gauche"], ["rechts", "à droite"]]), near = pk([["neben der Bäckerei", "à côté de la boulangerie"], ["gegenüber vom Park", "en face du parc"], ["hinter der Kirche", "derrière l’église"]]);
+  return [
+    S(K, "Entschuldigung! Können Sie mir helfen?", "Excusez-moi ! Vous pouvez m’aider ?", 1),
+    S(O, "Natürlich! Was suchen Sie?", "Bien sûr ! Que cherchez-vous ?"),
+    S(K, `Ich suche ${p[0]}.`, `Je cherche ${p[1]}.`, 1),
+    S(O, "Das ist nicht weit.", "Ce n’est pas loin."),
+    S(O, "Gehen Sie geradeaus.", "Allez tout droit."), S(O, `Dann ${turn[0]}.`, `Puis ${turn[1]}.`),
+    S(O, `Es ist ${near[0]}.`, `C’est ${near[1]}.`),
+    S(O, "Haben Sie alles verstanden?", "Vous avez tout compris ?"),
+    Qc(A("Ja, danke!", "Oui, merci !", [S(O, "Gern geschehen!", "Avec plaisir !")], {c: "g"}),
+       A("Noch einmal, bitte.", "Encore une fois, s’il vous plaît.", [S(O, `Geradeaus, dann ${turn[0]}.`, `Tout droit, puis ${turn[1]}.`)], {c: "a"})),
+    S(K, "Vielen Dank! Auf Wiedersehen!", "Merci beaucoup ! Au revoir !", 1)
+  ];
+};
+const genBakery = () => {
+  const items = [["ein Brot", "une baguette"], ["zwei Brötchen", "deux petits pains"], ["ein Croissant", "un croissant"], ["einen Kuchen", "un gâteau"], ["ein Stück Torte", "une part de tarte"]];
+  const [a, b] = pk2(items), pr = price();
+  return [
+    S(O, "Guten Morgen! Was darf es sein?", "Bonjour ! Qu’est-ce que je vous sers ?"),
+    S(K, `Ich möchte ${a[0]}, bitte.`, `Je voudrais ${a[1]}, s’il vous plaît.`, 1),
+    S(O, "Sehr gern! Sonst noch etwas?", "Avec plaisir ! Et avec ceci ?"),
+    Qc(A(`Ja, ${b[0]}.`, `Oui, ${b[1]}.`, [S(O, "Kommt sofort!", "Tout de suite !")], {c: "g"}),
+       A("Nein, danke.", "Non, merci.", [S(O, "Dann ist das alles.", "Alors, c’est tout.")], {c: "a"})),
+    S(O, `Das macht ${pr[0]} Euro.`, `Ça fait ${pr[1]} euros.`),
+    S(K, "Hier, bitte.", "Voilà.", 1), S(O, "Danke und einen schönen Tag!", "Merci et bonne journée !"),
+    S(K, "Danke, gleichfalls!", "Merci, pareillement !", 1)
+  ];
+};
+const genDoctor = () => {
+  const p = pk([["Bauchschmerzen", "mal au ventre"], ["Kopfschmerzen", "mal à la tête"], ["Halsschmerzen", "mal à la gorge"], ["Fieber", "de la fièvre"]]);
+  const fr = /^mal/.test(p[1]) ? `J’ai ${p[1]}.` : `J’ai ${p[1]}.`;
+  return [
+    S(O, "Guten Tag! Was fehlt dir?", "Bonjour ! Qu’est-ce qui ne va pas ?"),
+    S(K, `Ich habe ${p[0]}.`, fr, 1),
+    S(O, "Seit wann hast du das?", "Depuis quand ?"),
+    Qc(A("Seit gestern.", "Depuis hier.", [S(O, "Ich verstehe.", "Je comprends.")], {c: "g"}),
+       A("Seit heute.", "Depuis aujourd’hui.", [S(O, "Dann ist es noch frisch.", "Alors, c’est récent.")], {c: "a"})),
+    S(O, "Du musst dich ausruhen.", "Tu dois te reposer."),
+    S(O, "Trink viel Tee.", "Bois beaucoup de thé."),
+    S(K, "Danke, Frau Doktor!", "Merci, docteur !", 1),
+    S(O, "Gute Besserung!", "Bon rétablissement !"), S(K, "Auf Wiedersehen!", "Au revoir !", 1)
+  ];
+};
+const genHotel = () => {
+  const nn = pk([[3, 0], [2, 0]]).slice(0, 1)[0], N = NUMW(nn), room = NUMW(pk([12, 15, 18]));
+  return [
+    S(O, "Guten Abend! Willkommen im Hotel.", "Bonsoir ! Bienvenue à l’hôtel."),
+    S(K, "Guten Abend! Ich habe ein Zimmer reserviert.", "Bonsoir ! J’ai réservé une chambre.", 1),
+    S(O, "Auf welchen Namen?", "À quel nom ?"), S(K, "Auf {n}.", "Au nom de {n}.", 1),
+    S(O, `Für ${N.de} Nächte, richtig?`, `Pour ${N.fr} nuits, c’est bien ça ?`),
+    Qc(A("Ja, genau.", "Oui, c’est ça.", [S(O, "Wunderbar!", "Parfait !")], {c: "g"}),
+       A("Nein, für eine Nacht.", "Non, pour une nuit.", [S(O, "Ah, danke. Ich ändere das.", "Ah, merci. Je corrige.")], {c: "a"})),
+    S(O, `Hier ist Ihr Schlüssel. Zimmer ${room.de}.`, `Voici votre clé. Chambre ${room.fr}.`),
+    S(K, "Wann gibt es Frühstück?", "À quelle heure est le petit-déjeuner ?", 1),
+    S(O, "Von sieben bis zehn Uhr.", "De sept à dix heures."),
+    S(K, "Danke! Gute Nacht!", "Merci ! Bonne nuit !", 1), S(O, "Gute Nacht!", "Bonne nuit !")
+  ];
+};
+const scLesson = (id, ic, c, cd, de, fr, gen) => ({id, lv: 3, scen: 1, ic, c, cd, t: L(de, fr), build: () => [{t: "scene", gen}]});
+const SCEN = [
+  scLesson("sc-rest", "🍽️", "#ff9f5a", "#d97a33", "Im Restaurant", "Au restaurant", genRestaurant),
+  scLesson("sc-taxi", "🚕", "#ffc83d", "#d9a01a", "Im Taxi", "En taxi", genTaxi),
+  scLesson("sc-help", "🗺️", "#43a3ff", "#2680d9", "Hilfe holen", "Demander de l’aide", genHelp),
+  scLesson("sc-bake", "🍞", "#ff7aa2", "#d0446f", "In der Bäckerei", "À la boulangerie", genBakery),
+  scLesson("sc-doc", "🏥", "#3fc464", "#27a04a", "Beim Arzt", "Chez le médecin", genDoctor),
+  scLesson("sc-hotel", "🏨", "#8a6bff", "#6746de", "Im Hotel", "À l’hôtel", genHotel)
+];
+const combo = (...ss) => ({q: ss[0].q, rq: ss[0].rq, noGender: ss.every(x => x.noGender), w: ss.flatMap(x => x.w)});
+
+const SEC = {
+  a: L("Erste Wörter", "Premiers mots"), b: L("Ich und mein Körper", "Moi et mon corps"), c: L("Spielen", "Jouer"), d: L("Essen und Tiere", "Repas et animaux"), e: L("Unterwegs", "En route"),
+  f: L("Mehr Wörter", "Plus de mots"), g: L("Grammatik", "Grammaire"), h: L("Rechnen", "Calcul"), i: L("Gespräche", "Conversations"), z: L("Zahlen", "Nombres")
+};
+const LS = (id, lv, sec, ic, c, cd, de, fr, build, x = {}) => ({id, lv, sec, ic, c, cd, t: L(de, fr), build, ...x});
 const LESSONS = [
-  {id: "hello", sec: SEC.a, ic: "👋", c: "#ffc83d", cd: "#d9a01a", t: L("Kennenlernen", "Se présenter"), build: () => [{t: "scene", i: 0}]},
-  {id: "pets", sec: SEC.a, ic: "🐾", c: "#ff9f5a", cd: "#d97a33", t: L("Haustiere", "Animaux"), build: wordLesson(SETS.pets)},
-  {id: "colors", sec: SEC.a, ic: "🎨", c: "#2fc4c4", cd: "#1c9e9e", t: L("Farben", "Couleurs"), build: wordLesson(SETS.colors, [{t: "scene", i: 2}])},
-  {id: "numbers", sec: SEC.a, ic: "🔢", c: "#43a3ff", cd: "#2680d9", t: L("Zahlen", "Nombres"), build: wordLesson(SETS.numbers)},
-  {id: "count", sec: SEC.a, ic: "🔢", c: "#2fc4c4", cd: "#1c9e9e", t: L("Zählen 1–20", "Compter 1–20"), build: () => { const ws = [...SETS.numbers.w, ...SETS.count.w]; return [...ws.map((w, i) => ({t: "say", w, board: ws, bi: i, quick: 1})), {t: "nums", ws}]; }},
-  {id: "calc", sec: SEC.a, ic: "➕", c: "#ff9f5a", cd: "#d97a33", t: L("Rechnen", "Calculer"), build: calcLesson},
-  {id: "body", sec: SEC.b, ic: "👃", c: "#ff7aa2", cd: "#d0446f", t: L("Körper", "Le corps"), build: wordLesson(SETS.body)},
-  {id: "clothes", sec: SEC.b, ic: "👕", c: "#8a6bff", cd: "#6746de", t: L("Kleidung", "Vêtements"), build: wordLesson(SETS.clothes)},
-  {id: "family", sec: SEC.b, ic: "👪", c: "#3fc464", cd: "#27a04a", t: L("Familie", "La famille"), build: wordLesson(SETS.family)},
-  {id: "g-pron", sec: SEC.b, gm: 1, ic: "🙋", c: "#ff5c8d", cd: "#d03a68", t: L("Ich, du, er, sie", "Je, tu, il, elle"), build: gPron},
-  {id: "living", sec: SEC.c, ic: "🏠", c: "#43a3ff", cd: "#2680d9", t: L("Wohnzimmer", "Le salon"), build: () => [{t: "adv", room: "living"}]},
-  {id: "g-art", sec: SEC.c, gm: 1, ic: "🔤", c: "#ffc83d", cd: "#d9a01a", t: L("Der, die, das", "Le, la, un, une"), build: gArt},
-  {id: "kids", sec: SEC.c, ic: "🛏", c: "#2fc4c4", cd: "#1c9e9e", t: L("Kinderzimmer", "La chambre"), build: () => [{t: "adv", room: "kids"}]},
-  {id: "g-plural", sec: SEC.c, gm: 1, ic: "👥", c: "#8a6bff", cd: "#6746de", t: L("Einer und viele", "Un et plusieurs"), build: gPlural},
-  {id: "farm", sec: SEC.d, ic: "🐮", c: "#3fc464", cd: "#27a04a", t: L("Bauernhof", "La ferme"), build: wordLesson(SETS.farm)},
-  {id: "wild", sec: SEC.d, ic: "🦁", c: "#ff9f5a", cd: "#d97a33", t: L("Wilde Tiere", "Animaux sauvages"), build: wordLesson(SETS.wild)},
-  {id: "food", sec: SEC.d, ic: "🍎", c: "#ff5c8d", cd: "#d03a68", t: L("Essen", "Manger"), build: wordLesson(SETS.food, [{t: "scene", i: 1}])},
-  {id: "vehicles", sec: SEC.e, ic: "🚗", c: "#43a3ff", cd: "#2680d9", t: L("Fahrzeuge", "Véhicules"), build: wordLesson(SETS.vehicles)},
-  {id: "g-ask", sec: SEC.e, gm: 1, ic: "❓", c: "#8a6bff", cd: "#6746de", t: L("Fragen stellen", "Poser des questions"), build: gAsk}
+  /* Stufe 1: Anfänger – nur Bilder und Ton */
+  LS("pets-1", 1, SEC.a, "🐾", "#ff9f5a", "#d97a33", "Haustiere", "Animaux", wordLesson(SETS.pets, [], 1)),
+  LS("colors-1", 1, SEC.a, "🎨", "#2fc4c4", "#1c9e9e", "Farben", "Couleurs", wordLesson(SETS.colors, [], 1)),
+  LS("numbers-1", 1, SEC.a, "🔢", "#43a3ff", "#2680d9", "Zahlen", "Nombres", wordLesson(SETS.numbers, [], 1)),
+  LS("farm-1", 1, SEC.a, "🐮", "#3fc464", "#27a04a", "Bauernhof", "La ferme", wordLesson(SETS.farm, [], 1)),
+  LS("body-1", 1, SEC.b, "👃", "#ff7aa2", "#d0446f", "Körper", "Le corps", wordLesson(SETS.body, [], 1)),
+  LS("family-1", 1, SEC.b, "👪", "#3fc464", "#27a04a", "Familie", "La famille", wordLesson(SETS.family, [], 1)),
+  LS("clothes-1", 1, SEC.b, "👕", "#8a6bff", "#6746de", "Kleidung", "Vêtements", wordLesson(SETS.clothes, [], 1)),
+  LS("living-1", 1, SEC.c, "🏠", "#43a3ff", "#2680d9", "Wohnzimmer", "Le salon", () => [{t: "adv", room: "living"}]),
+  LS("kids-1", 1, SEC.c, "🛏", "#2fc4c4", "#1c9e9e", "Kinderzimmer", "La chambre", () => [{t: "adv", room: "kids"}]),
+  LS("food-1", 1, SEC.d, "🍎", "#ff5c8d", "#d03a68", "Essen", "Manger", wordLesson(SETS.food, [], 1)),
+  LS("wild-1", 1, SEC.d, "🦁", "#ff9f5a", "#d97a33", "Wilde Tiere", "Animaux sauvages", wordLesson(SETS.wild, [], 1)),
+  LS("vehicles-1", 1, SEC.e, "🚗", "#43a3ff", "#2680d9", "Fahrzeuge", "Véhicules", wordLesson(SETS.vehicles, [], 1)),
+  /* Stufe 2: Grundkenntnisse – lesen, Zuordnen, kleine Gespräche */
+  LS("hello", 2, SEC.a, "👋", "#ffc83d", "#d9a01a", "Kennenlernen", "Se présenter", () => [{t: "scene", i: 0}]),
+  LS("pets", 2, SEC.a, "🐾", "#ff9f5a", "#d97a33", "Haustiere", "Animaux", wordLesson(SETS.pets)),
+  LS("colors", 2, SEC.a, "🎨", "#2fc4c4", "#1c9e9e", "Farben", "Couleurs", wordLesson(SETS.colors, [{t: "scene", i: 2}])),
+  LS("numbers", 2, SEC.z, "🔢", "#43a3ff", "#2680d9", "Zahlen", "Nombres", wordLesson(SETS.numbers)),
+  LS("count", 2, SEC.z, "🔢", "#2fc4c4", "#1c9e9e", "Zählen 1–20", "Compter 1–20", () => { const ws = [...SETS.numbers.w, ...SETS.count.w]; return [...ws.map((w, i) => ({t: "say", w, board: ws, bi: i, quick: 1, timer: 1})), {t: "nums", ws}]; }),
+  LS("body", 2, SEC.b, "👃", "#ff7aa2", "#d0446f", "Körper", "Le corps", wordLesson(SETS.body)),
+  LS("clothes", 2, SEC.b, "👕", "#8a6bff", "#6746de", "Kleidung", "Vêtements", wordLesson(SETS.clothes)),
+  LS("family", 2, SEC.b, "👪", "#3fc464", "#27a04a", "Familie", "La famille", wordLesson(SETS.family)),
+  LS("living", 2, SEC.c, "🏠", "#43a3ff", "#2680d9", "Wohnzimmer", "Le salon", () => [{t: "adv", room: "living"}]),
+  LS("kids", 2, SEC.c, "🛏", "#2fc4c4", "#1c9e9e", "Kinderzimmer", "La chambre", () => [{t: "adv", room: "kids"}]),
+  LS("farm", 2, SEC.d, "🐮", "#3fc464", "#27a04a", "Bauernhof", "La ferme", wordLesson(SETS.farm)),
+  LS("wild", 2, SEC.d, "🦁", "#ff9f5a", "#d97a33", "Wilde Tiere", "Animaux sauvages", wordLesson(SETS.wild)),
+  LS("food", 2, SEC.d, "🍎", "#ff5c8d", "#d03a68", "Essen", "Manger", wordLesson(SETS.food, [{t: "scene", i: 1}])),
+  LS("vehicles", 2, SEC.e, "🚗", "#43a3ff", "#2680d9", "Fahrzeuge", "Véhicules", wordLesson(SETS.vehicles)),
+  /* Stufe 3: Fortgeschritten – mehr Wörter, Grammatik, Rechnen, Gespräche */
+  LS("tiere-3", 3, SEC.f, "🦁", "#ff9f5a", "#d97a33", "Alle Tiere", "Tous les animaux", wordLesson(combo(SETS.pets, SETS.farm, SETS.wild), [], 3, 16)),
+  LS("essen-3", 3, SEC.f, "🍕", "#ff5c8d", "#d03a68", "Essen und Trinken", "Manger et boire", wordLesson(combo(SETS.food, SETS.menu), [], 3, 16)),
+  LS("koerper-3", 3, SEC.f, "👕", "#8a6bff", "#6746de", "Körper und Kleidung", "Corps et vêtements", wordLesson(combo(SETS.body, SETS.clothes), [], 3, 14)),
+  LS("stadt-3", 3, SEC.f, "🏙", "#43a3ff", "#2680d9", "In der Stadt", "En ville", wordLesson(SETS.city, [], 3, 12)),
+  LS("haus-3", 3, SEC.f, "🏡", "#2fc4c4", "#1c9e9e", "Im Haus", "À la maison", wordLesson(SETS.home, [], 3, 12)),
+  LS("verben-3", 3, SEC.f, "🏃", "#3fc464", "#27a04a", "Das kann ich tun", "Ce que je fais", wordLesson(SETS.verbs, [], 3, 12)),
+  LS("wetter-3", 3, SEC.f, "☀️", "#ffc83d", "#d9a01a", "Wetter und Himmel", "Météo et ciel", wordLesson(SETS.weather, [], 3, 11)),
+  LS("adj-3", 3, SEC.f, "😊", "#ff7aa2", "#d0446f", "Wie ist es?", "Comment est-ce ?", wordLesson(SETS.adj, [], 3, 12)),
+  LS("g-pron", 3, SEC.g, "🙋", "#ff5c8d", "#d03a68", "Ich, du, er, sie", "Je, tu, il, elle", gPron, {gm: 1}),
+  LS("g-art", 3, SEC.g, "🔤", "#ffc83d", "#d9a01a", "Der, die, das", "Le, la, un, une", gArt, {gm: 1}),
+  LS("g-plural", 3, SEC.g, "👥", "#8a6bff", "#6746de", "Einer und viele", "Un et plusieurs", gPlural, {gm: 1}),
+  LS("g-ask", 3, SEC.g, "❓", "#8a6bff", "#6746de", "Fragen stellen", "Poser des questions", gAsk, {gm: 1}),
+  LS("calc", 3, SEC.h, "➕", "#ff9f5a", "#d97a33", "Rechnen", "Calculer", calcLesson),
+  LS("scen", 3, SEC.i, "💬", "#ff5c8d", "#d03a68", "Gespräche", "Conversations", () => [], {menu: 1})
 ];
 
 /* ---------- Speicher: Punkte pro Name (nur in diesem Browser) ---------- */
@@ -818,28 +1045,77 @@ document.querySelectorAll("[data-me]").forEach(b => b.onclick = () => {
   if (!n) { const i = $("nm"); i.classList.remove("no"); void i.offsetWidth; i.classList.add("no"); i.focus(); return; }
   me = b.dataset.me; target = me === "de" ? "fr" : "de";
   player = getPlayer(n); player.seen = Date.now(); DB.last = player.name; saveDB();
-  renderPath(); show("s-path");
+  if (!player.lv) openLevel(true); else if (needMic()) showMic(); else { renderPath(); show("s-path"); }
 });
+const LV = [null,
+  {n: L("Anfänger", "Débutant"), d: L("Ich fange ganz neu an. Ich kann noch nicht lesen.", "Je commence tout juste. Je ne sais pas encore lire.")},
+  {n: L("Grundkenntnisse", "Bases"), d: L("Ich kenne ein paar Wörter und kann schon lesen.", "Je connais quelques mots et je sais lire.")},
+  {n: L("Fortgeschritten", "Avancé"), d: L("Ich kann einfache Gespräche führen.", "Je peux avoir des conversations simples.")}];
+const sigHTML = k => `<span class="sig">${[1, 2, 3].map(j => `<i class="${j <= k ? "f" : ""}"></i>`).join("")}</span>`;
+function paintLv() { const k = player.lv || 2; $("p-lv").innerHTML = sigHTML(k) + LV[k].n[me]; }
+$("p-lv").onclick = () => openLevel(false);
+let lvSel = 0, lvFirst = false;
+function openLevel(first) {
+  lvFirst = first; lvSel = player.lv || 0; $("lv-av").innerHTML = MAS.lola;
+  const tl = me === "de" ? "Französisch" : "allemand";
+  $("lv-q").textContent = me === "de" ? `Wie viel ${tl} kannst du schon?` : `Quel est ton niveau d’${tl} ?`;
+  const box = $("lv-opts"); box.innerHTML = "";
+  [1, 2, 3].forEach(k => {
+    const b = document.createElement("button"); b.className = "lvb" + (lvSel === k ? " on" : "");
+    b.innerHTML = `${sigHTML(k)}<span>${LV[k].n[me]}<small>${LV[k].d[me]}</small></span>`;
+    b.onclick = () => { lvSel = k; [...box.children].forEach((c, j) => c.classList.toggle("on", j === k - 1)); $("lv-go").disabled = false; };
+    box.appendChild(b);
+  });
+  $("lv-go").textContent = T.cont[me]; $("lv-go").disabled = !lvSel; show("s-level");
+}
+$("lv-back").onclick = () => { if (lvFirst) show("s-lang"); else { renderPath(); show("s-path"); } };
+$("lv-go").onclick = () => { if (!lvSel) return; player.lv = lvSel; saveDB(); if (lvFirst && needMic()) showMic(); else { renderPath(); show("s-path"); } };
+const needMic = () => { try { return !!SR && !localStorage.getItem("kk-micask"); } catch (e) { return false; } };
+function showMic() {
+  $("mc-t").textContent = me === "de" ? "Darf ich dein Mikrofon benutzen?" : "Puis-je utiliser ton micro ?";
+  $("mc-s").textContent = me === "de" ? "Dann kannst du die Wörter laut nachsprechen. Der Ton wird nur zur Erkennung genutzt und nicht gespeichert." : "Tu pourras répéter les mots à voix haute. Le son sert seulement à la reconnaissance et n’est pas enregistré.";
+  $("mc-yes").textContent = me === "de" ? "Ja, erlauben" : "Oui, autoriser"; $("mc-no").textContent = me === "de" ? "Nicht jetzt" : "Pas maintenant";
+  show("s-mic");
+}
+const micDone = on => { speechOn = on; try { localStorage.setItem("kk-speech", on ? "1" : "0"); localStorage.setItem("kk-micask", "1"); } catch (e) {} updMic(); renderPath(); show("s-path"); };
+$("mc-yes").onclick = async () => {
+  let ok = false;
+  try { const st = await navigator.mediaDevices.getUserMedia({audio: true}); st.getTracks().forEach(t => t.stop()); ok = true; } catch (e) {}
+  micDone(ok);
+};
+$("mc-no").onclick = () => micDone(false);
+function openScen() {
+  $("sc-t").textContent = me === "de" ? "Gespräche" : "Conversations";
+  const g = $("sc-grid"); g.innerHTML = "";
+  SCEN.forEach(l => {
+    const pr = player.lessons[l.id], b = document.createElement("button"); b.className = "scb"; b.style.setProperty("--c", l.c);
+    b.innerHTML = `<span class="sci">${l.ic}</span><b>${l.t[me]}</b><small>${l.t[target]}</small>${pr ? `<span class="nb">${"⭐".repeat(pr.stars || 1)}</span>` : ""}`;
+    b.onclick = () => startLesson(l); g.appendChild(b);
+  });
+  show("s-scen");
+}
+$("sc-back").onclick = () => { renderPath(); show("s-path"); };
 $("p-back").onclick = () => show("s-lang");
 
 /* ---------- Lernpfad ---------- */
+const LL = () => LESSONS.filter(l => l.lv === ((player && player.lv) || 2));
 function renderPath() {
   const p = player, n = p.name, rk = rankOf(p.total), st = streak(p);
   $("p-ini").textContent = initial(n); $("p-ini").style.setProperty("--k", colorOf(n));
-  $("p-name").textContent = n; $("p-rank").textContent = rk.name[me];
+  $("p-name").textContent = n; paintLv(); $("p-rank").textContent = rk.name[me];
   $("p-hello").textContent = me === "de" ? `Hallo ${n}!` : `Salut ${n} !`;
   $("p-pts").textContent = "⭐ " + p.total; $("p-streak").textContent = "🔥 " + st; $("p-ok").textContent = "✓ " + p.ok;
   $("p-rbar").style.width = "0"; setTimeout(() => { $("p-rbar").style.width = Math.round(rk.pct * 100) + "%"; }, 50);
   $("p-rtxt").textContent = rk.next ? (me === "de" ? `Noch ${rk.next[0] - p.total} Punkte bis „${rk.next[1][me]}“` : `Encore ${rk.next[0] - p.total} points pour « ${rk.next[1][me]} »`) : (me === "de" ? "Höchster Rang erreicht!" : "Rang maximal !");
-  const curI = LESSONS.findIndex(l => !p.lessons[l.id]), box = $("path"), offs = [0, 54, 78, 54, 0, -54, -78];
+  const LLs = LL(), curI = LLs.findIndex(l => !p.lessons[l.id]), box = $("path"), offs = [0, 54, 78, 54, 0, -54, -78];
   box.innerHTML = ""; let lastSec = "";
-  LESSONS.forEach((l, i) => {
+  LLs.forEach((l, i) => {
     if (l.sec && l.sec.de !== lastSec) { lastSec = l.sec.de; const d = document.createElement("div"); d.className = "sec"; d.textContent = l.sec[me]; box.appendChild(d); }
     const pr = p.lessons[l.id], b = document.createElement("button");
     b.className = "node" + (i === curI ? " cur" : "") + (l.gm ? " gm" : "");
     b.style.setProperty("--o", offs[i % offs.length] + "px"); b.style.setProperty("--c", l.c); b.style.setProperty("--cd", l.cd);
     b.innerHTML = (i === curI ? `<span class="go">${T.start[me]}</span>` : "") + `<span class="nc">${l.ic}</span><span class="nt">${l.t[me]}</span><small>${l.t[target]}</small>` + (pr ? `<span class="nb">${"⭐".repeat(pr.stars || 1)}</span>` : "");
-    b.onclick = () => openNode(l);
+    b.onclick = () => l.menu ? openScen() : openNode(l);
     box.appendChild(b);
   });
 }
@@ -863,8 +1139,8 @@ $("p-stat").onclick = () => {
   $("st-ok").textContent = `${p.ok}`; $("st-okl").textContent = T.okx[me];
   $("st-acc").textContent = (p.ex ? Math.round(100 * p.first / p.ex) : 0) + "%"; $("st-accl").textContent = T.accx[me];
   $("st-str").textContent = "🔥 " + streak(p); $("st-strl").textContent = T.strx[me];
-  const mx = Math.max(10, ...LESSONS.map(l => (p.lessons[l.id] || {best: 0}).best));
-  $("st-list").innerHTML = LESSONS.map(l => {
+  const mx = Math.max(10, ...LL().map(l => (p.lessons[l.id] || {best: 0}).best));
+  $("st-list").innerHTML = LL().map(l => {
     const pr = p.lessons[l.id];
     return `<div class="lrow"><div class="li">${l.ic}</div><div class="lb"><div>${l.t[me]}</div><div class="lbar"><i class="bb2" style="width:${pr ? 100 * pr.best / mx : 0}%"></i><i class="ll" style="width:${pr ? 100 * pr.last / mx : 0}%"></i></div></div><div class="lv">${pr ? `${pr.last} / 🏆 ${pr.best}` : "–"}</div></div>`;
   }).join("");
@@ -911,20 +1187,25 @@ function resetUI() {
   const h = $("hint"); h.style.display = "none"; h.style.background = "";
   $("next").style.display = "none";
 }
+const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mixW = (h, t) => "rgb(" + hx(h).map(v => Math.round(v + (255 - v) * t)).join(",") + ")";
+const rgbaC = (h, a) => "rgba(" + hx(h).join(",") + "," + a + ")";
+const lessonBg = c => `radial-gradient(circle at 10% 7%,${rgbaC(c, .3)} 0 70px,transparent 71px),radial-gradient(circle at 92% 24%,${rgbaC(c, .2)} 0 90px,transparent 91px),radial-gradient(circle at 6% 80%,${rgbaC(c, .22)} 0 120px,transparent 121px),radial-gradient(circle at 96% 92%,${rgbaC(c, .18)} 0 80px,transparent 81px),linear-gradient(180deg,${mixW(c, .8)} 0%,${mixW(c, .93)} 100%)`;
 function startLesson(l) {
   const pr = player.lessons[l.id];
   run = {pts: 0, combo: 0, maxCombo: 0, ok: 0, ex: 0, first: 0, goal: pr ? pr.last : 0};
   cur = {l, items: l.build(), idx: 0}; told = false; manualMic = false; deadStreak = 0;
   $("pts").textContent = "⭐ 0"; $("combo").style.display = "none"; goalText();
+  $("s-lesson").style.background = lessonBg(l.c);
   show("s-lesson"); nextItem();
 }
-$("l-x").onclick = () => { resetUI(); renderPath(); show("s-path"); };
+$("l-x").onclick = () => { resetUI(); if (cur && cur.l.scen) openScen(); else { renderPath(); show("s-path"); } };
 const setProg = (frac = 0) => { $("pg").style.width = Math.round(100 * (cur.idx - 1 + frac) / cur.items.length) + "%"; };
 function nextItem() {
   resetUI(); $("t-ear").style.display = "none"; if (exRO) { exRO.disconnect(); exRO = null; }
   if (cur.idx >= cur.items.length) return finishLesson();
   const it = cur.items[cur.idx++]; setProg();
-  $("s-lesson").classList.toggle("reserve", canSpeak() && ["say", "recall", "scene", "quiz", "adv"].includes(it.t));
+  $("s-lesson").classList.toggle("reserve", canSpeak() && !it.timer && ["say", "recall", "scene", "quiz", "adv"].includes(it.t));
   ({new: renderNew, pick: renderPick, match: renderMatch, say: renderSay, recall: renderRecall, info: renderInfo, quiz: renderQuiz, nums: renderNums, scene: runScene, adv: runAdv})[it.t](it);
 }
 function finishLesson() {
@@ -952,7 +1233,7 @@ function finishLesson() {
   show("s-done"); say(praise(), target);
   const el = $("d-n"), tot = run.pts, t0 = performance.now();
   if (reduce || tot === 0) el.textContent = tot; else { el.textContent = 0; const tick = t => { const k = Math.min(1, (t - t0) / 1100); el.textContent = Math.round(tot * k); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
-  $("d-b").onclick = () => { sayId++; renderPath(); show("s-path"); };
+  $("d-b").onclick = () => { sayId++; if (cur.l.scen) openScen(); else { renderPath(); show("s-path"); } };
   const lesson = cur.l; $("d-again").onclick = () => { sayId++; startLesson(lesson); };
 }
 
@@ -1041,6 +1322,16 @@ function renderSay(it) {
   if (board) $("ex").insertAdjacentHTML("beforeend", `<div class="cb" id="cb">${board.map((x, j) => `<div class="cbi ${j < bi ? "d" : j === bi ? "c" : "f"}">${j <= bi ? `${j + 1}<small>${x[target]}</small>` : "·"}</div>`).join("")}</div>`);
   $("sp-b").onclick = () => say(w[target], target);
   const my = token; let att = 0;
+  if (it.timer) {
+    $("ex").insertAdjacentHTML("beforeend", `<div class="batt"><i id="batt-i"></i></div>`);
+    const dur = w[target].length > 6 ? 3.6 : 3;
+    say(w[target], target, () => {
+      if (my !== token) return; const bar = $("batt-i"); if (!bar) return;
+      bar.style.setProperty("--dur", dur + "s"); bar.classList.add("run");
+      setTimeout(() => { if (my !== token) return; win(5, true); const c = $("cb") && $("cb").children[bi]; if (c) c.className = "cbi d"; setTimeout(() => { if (my === token) nextItem(); }, 250); }, dur * 1000);
+    });
+    return;
+  }
   const quick = pts => { win(pts, att === 0); const c = $("cb") && $("cb").children[bi]; if (c) { c.className = "cbi d"; } setTimeout(() => { if (my === token) nextItem(); }, 400); };
   const done = (base, first) => it.quick ? quick(base) : sheetOk(w, {auto: true, pts: win(base, first)});
   const soft = () => { lose(); if (it.quick) { say(w[target], target, () => { if (my === token) setTimeout(nextItem, 200); }); return; } showSheet({kind: "soft", title: T.later[me], sub: meaning(w), speech: [[w[target], target]], auto: canSpeak()}); };
@@ -1162,8 +1453,8 @@ function addMsg(s, line, tr) {
   $("chat").appendChild(m); exScroll();
   return m;
 }
-function runScene({i}) {
-  steps = JSON.parse(JSON.stringify(SCENES[i])); si = 0; lastLine = "";
+function runScene({i, gen}) {
+  steps = gen ? gen() : JSON.parse(JSON.stringify(SCENES[i])); si = 0; lastLine = "";
   $("ex").innerHTML = '<div id="chat"></div>'; $("t-ear").style.display = "block";
   watchEx(); step();
 }
@@ -1369,7 +1660,7 @@ function setSpeech(on) {
   else if (it.t === "scene" && steps[si] && steps[si].rep) { $("chat").lastChild.remove(); step(); }
 }
 function noMic(o) {
-  hint(P.nomic); $("dbg").textContent = "🎤 ✖";
+  $("hint").style.display = "none"; $("dbg").textContent = "🎤 ✖";
   if (o.skip) { const n = $("next"); n.style.display = "block"; n.textContent = T.said[me]; n.onclick = o.skip; } else o.fail();
 }
 $("mtg").onclick = () => setSpeech(!speechOn);
