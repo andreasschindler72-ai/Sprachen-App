@@ -310,7 +310,8 @@ h1{font-size:32px;line-height:1.1;margin:6px 0 4px}
 .ie{font-size:40px;min-width:64px;text-align:center;line-height:1.1}
 .it2{flex:1;min-width:0}
 .it2 b{display:block;font-size:24px}
-.it2 small{display:block;font-size:15px;font-weight:500;color:var(--mute)}
+.it2 em.trl{display:block;font-style:normal;font-size:17px;font-weight:700;color:var(--vio-d);margin:1px 0 3px}
+.it2 small{display:block;font-size:16px;font-weight:500;color:var(--mute)}
 .pl{display:inline-block;color:#fff;border-radius:10px;padding:0 9px;margin-right:2px}
 .isp{font-size:20px;opacity:.6}
 .qpic{display:flex;justify-content:center;margin:6px 0 12px}
@@ -320,6 +321,20 @@ h1{font-size:32px;line-height:1.1;margin:6px 0 4px}
 .qb{border:3px solid var(--k);border-bottom-width:7px;border-radius:20px;background:#fff;color:var(--ink);font-size:clamp(20px,4.2vw,28px);font-weight:700;padding:14px 6px}
 .qb:active:not(:disabled){transform:translateY(3px);border-bottom-width:4px}
 .qb.emo{font-size:clamp(54px,11vw,84px);min-height:clamp(92px,16vh,130px);line-height:1.1;padding:8px 6px}
+.cb{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}
+.cbi{border:2px solid var(--line);border-radius:12px;background:#fff;text-align:center;font-weight:800;font-size:19px;color:var(--vio-d);line-height:1.1;min-height:46px;padding:3px 0;display:flex;flex-direction:column;justify-content:center}
+.cbi small{display:block;font-size:10px;font-weight:600;color:var(--mute)}
+.cbi.d{background:#e3f8e9;border-color:#9be8b4}
+.cbi.c{border-color:var(--sun);background:#fff3b8}
+.cbi.f{opacity:.3}
+.cb.big{grid-template-columns:repeat(4,1fr);gap:10px}
+.cb.big .cbi{font-size:30px;min-height:78px;border-width:3px;border-bottom-width:6px;border-radius:16px}
+.cb.big .cbi small{font-size:15px}
+.cb.big .cbi.hi{background:#fff3b8;border-color:var(--sun);transform:scale(1.06)}
+.cbm .nw-e{font-size:76px}
+.qb.emo{font-size:clamp(54px,11vw,84px)}
+.qb.numq{font-size:clamp(40px,9vw,64px);min-height:clamp(80px,13vh,110px)}
+.qpic.sm span{font-size:40px;line-height:1.25;word-break:keep-all}
 .qb.ok{background:var(--k);color:#fff}
 .qb.hl{animation:pulse 1s infinite}
 .qb.shake{animation:sh .4s}
@@ -475,7 +490,7 @@ const say = (text, lang, done) => {
     if (s.speaking || s.pending) s.cancel();
     const u = new SpeechSynthesisUtterance(text);
     const vo = voiceFor(lang); if (vo) { u.voice = vo; if (vo.name !== lastVoice) { lastVoice = vo.name; lg("voice " + vo.name); } }
-    u.lang = TAG[lang]; u.rate = 0.9; u.pitch = 1; u.onend = () => { lg("tts end"); fin(); }; u.onerror = () => { lg("tts error"); fin(); }; s.speak(u);
+    u.lang = TAG[lang]; u.rate = 0.9; u.pitch = 1; u.volume = 1; u.onend = () => { lg("tts end"); fin(); }; u.onerror = () => { lg("tts error"); fin(); }; s.speak(u);
   } catch (e) {}
   if (done) setTimeout(fin, 1500 + text.length * 110);
 };
@@ -706,12 +721,16 @@ const gPlural = () => {
   ];
 };
 const gAsk = () => {
-  const rowsD = [["🐶", "Was ist das?", "Qu’est-ce que c’est ?", L("für Dinge", "pour les choses")], ["👩", "Wer ist das?", "Qui est-ce ?", L("für Personen", "pour les personnes")], ["🏠", "Wo ist Lola?", "Où est Lola ?", L("für den Ort", "pour le lieu")], ["🍎🍎🍎", "Wie viele Äpfel?", "Combien de pommes ?", L("für die Zahl", "pour le nombre")]];
+  const rowsD = [
+    ["🐶", "Was ist das?", "Qu’est-ce que c’est ?", L("Damit fragst du nach einer Sache oder einem Tier.", "Tu demandes ce qu’est une chose ou un animal.")],
+    ["👩", "Wer ist das?", "Qui est-ce ?", L("Damit fragst du nach einer Person: Mama, Papa, Lola …", "Tu demandes qui est une personne : maman, papa, Lola …")],
+    ["🏠", "Wo ist Lola?", "Où est Lola ?", L("Damit fragst du, an welchem Ort jemand oder etwas ist.", "Tu demandes où se trouve quelqu’un ou quelque chose.")],
+    ["🍎🍎🍎", "Wie viele Äpfel?", "Combien de pommes ?", L("Damit fragst du, wie viele es sind.", "Tu demandes combien il y en a.")]];
   const cols = ["#ff9f5a", "#ff5c8d", "#43a3ff", "#3fc464"];
   const Qs = {what: X("Was ist das?", "Qu’est-ce que c’est ?"), who: X("Wer ist das?", "Qui est-ce ?"), where: X("Wo ist Lola?", "Où est Lola ?"), many: X("Wie viele Äpfel?", "Combien de pommes ?"), manyB: X("Wie viele Bananen?", "Combien de bananes ?")};
   const q = (e, de, fr, a, o) => ({t: "quiz", e, q: X(de, fr), cap: T.whichq, opts: o.map(k => Qs[k]), shuf: 1, ans: Qs[a], say: Qs[a]});
   return [
-    {t: "info", note: L("Fragewörter helfen dir beim Fragen. Jedes fragt nach etwas anderem.", "Les mots interrogatifs t’aident à poser des questions."), rows: rowsD.map((r, i) => ({e: r[0], t: X(r[1], r[2]), m: r[3][me], col: cols[i]}))},
+    {t: "info", note: L("Fragewörter helfen dir beim Fragen. Jedes fragt nach etwas anderem.", "Les mots interrogatifs t’aident à poser des questions."), rows: rowsD.map((r, i) => ({e: r[0], t: X(r[1], r[2]), tr: me === "de" ? r[1] : r[2], m: r[3][me], col: cols[i]}))},
     q("🐶", "Das ist ein Hund.", "C’est un chien.", "what", ["what", "who", "where"]),
     q("👩", "Das ist Mama.", "C’est maman.", "who", ["what", "who", "where"]),
     q("🏠", "Lola ist im Haus.", "Lola est dans la maison.", "where", ["where", "who", "what"]),
@@ -721,13 +740,28 @@ const gAsk = () => {
     q("🍌🍌", "Zwei Bananen.", "Deux bananes.", "manyB", ["manyB", "what", "where"])
   ];
 };
+const calcLesson = () => {
+  const NW = [...SETS.numbers.w, ...SETS.count.w].map(w => w[target]), cap0 = w => w.charAt(0).toUpperCase() + w.slice(1);
+  const add = [[1, 1], [2, 1], [2, 2], [3, 1], [3, 2], [4, 2], [5, 3], [4, 4], [6, 3], [5, 5]], sub = [[3, 1], [4, 2], [5, 2], [6, 3], [7, 4], [8, 5], [9, 4], [10, 5]];
+  const mk = (a, b, plus) => {
+    const c = plus ? a + b : a - b, A = NW[a - 1], B = NW[b - 1], C = NW[c - 1];
+    const dist = [c + 1, c - 1, c + 2, c - 2].filter(x => x >= 1 && x <= 20);
+    const opts = shuffle([c, ...shuffle(dist).slice(0, 2)]).map(String);
+    const sym = plus ? "➕" : "➖";
+    const e = plus ? "🍎".repeat(a) + sym + "🍎".repeat(b) : "🍎".repeat(a) + sym + "🍎".repeat(b);
+    const verb = plus ? X("plus", "plus") : X("minus", "moins"), is = target === "de" ? "ist" : (c === 1 ? "fait" : "font");
+    return {t: "quiz", e, q: `${a} ${plus ? "+" : "−"} ${b} = ___`, cap: L("Rechne!", "Calcule !"), opts, ans: String(c), say: `${cap0(A)} ${verb} ${B} ${is} ${C}.`, hear: `${cap0(A)} ${verb} ${B}?`, num: 1};
+  };
+  return [...shuffle(add).slice(0, 6).sort((x, y) => x[0] + x[1] - y[0] - y[1]).map(x => mk(x[0], x[1], true)), ...shuffle(sub).slice(0, 4).map(x => mk(x[0], x[1], false))];
+};
 const SEC = {a: L("Erste Schritte", "Premiers pas"), b: L("Ich und mein Körper", "Moi et mon corps"), c: L("Zuhause", "À la maison"), d: L("Tiere und Essen", "Animaux et repas"), e: L("Unterwegs", "En route")};
 const LESSONS = [
   {id: "hello", sec: SEC.a, ic: "👋", c: "#ffc83d", cd: "#d9a01a", t: L("Kennenlernen", "Se présenter"), build: () => [{t: "scene", i: 0}]},
   {id: "pets", sec: SEC.a, ic: "🐾", c: "#ff9f5a", cd: "#d97a33", t: L("Haustiere", "Animaux"), build: wordLesson(SETS.pets)},
   {id: "colors", sec: SEC.a, ic: "🎨", c: "#2fc4c4", cd: "#1c9e9e", t: L("Farben", "Couleurs"), build: wordLesson(SETS.colors, [{t: "scene", i: 2}])},
   {id: "numbers", sec: SEC.a, ic: "🔢", c: "#43a3ff", cd: "#2680d9", t: L("Zahlen", "Nombres"), build: wordLesson(SETS.numbers)},
-  {id: "count", sec: SEC.a, ic: "🔢", c: "#2fc4c4", cd: "#1c9e9e", t: L("Zählen 1–20", "Compter 1–20"), build: () => [...SETS.numbers.w, ...SETS.count.w].map(w => ({t: "say", w}))},
+  {id: "count", sec: SEC.a, ic: "🔢", c: "#2fc4c4", cd: "#1c9e9e", t: L("Zählen 1–20", "Compter 1–20"), build: () => { const ws = [...SETS.numbers.w, ...SETS.count.w]; return [...ws.map((w, i) => ({t: "say", w, board: ws, bi: i, quick: 1})), {t: "nums", ws}]; }},
+  {id: "calc", sec: SEC.a, ic: "➕", c: "#ff9f5a", cd: "#d97a33", t: L("Rechnen", "Calculer"), build: calcLesson},
   {id: "body", sec: SEC.b, ic: "👃", c: "#ff7aa2", cd: "#d0446f", t: L("Körper", "Le corps"), build: wordLesson(SETS.body)},
   {id: "clothes", sec: SEC.b, ic: "👕", c: "#8a6bff", cd: "#6746de", t: L("Kleidung", "Vêtements"), build: wordLesson(SETS.clothes)},
   {id: "family", sec: SEC.b, ic: "👪", c: "#3fc464", cd: "#27a04a", t: L("Familie", "La famille"), build: wordLesson(SETS.family)},
@@ -891,7 +925,7 @@ function nextItem() {
   if (cur.idx >= cur.items.length) return finishLesson();
   const it = cur.items[cur.idx++]; setProg();
   $("s-lesson").classList.toggle("reserve", canSpeak() && ["say", "recall", "scene", "quiz", "adv"].includes(it.t));
-  ({new: renderNew, pick: renderPick, match: renderMatch, say: renderSay, recall: renderRecall, info: renderInfo, quiz: renderQuiz, scene: runScene, adv: runAdv})[it.t](it);
+  ({new: renderNew, pick: renderPick, match: renderMatch, say: renderSay, recall: renderRecall, info: renderInfo, quiz: renderQuiz, nums: renderNums, scene: runScene, adv: runAdv})[it.t](it);
 }
 function finishLesson() {
   $("pg").style.width = "100%";
@@ -933,9 +967,9 @@ function showSheet({kind = "ok", title, sub = "", speech, auto = false, pts = 0,
   const go = () => { if (gone || my !== token) return; gone = true; sh.className = ""; onNext(); };
   $("sh-b").onclick = go;
   (async () => {
-    await sleep(150);
+    await sleep(60);
     for (const [t, l] of (speech || [[title, target]])) { if (my !== token) return; await sayP(t, l); }
-    if (auto && my === token) { await sleep(450); go(); }
+    if (auto && my === token) { await sleep(200); go(); }
   })();
 }
 const meaning = w => `${w[target]} = ${w[me]}`;
@@ -1001,28 +1035,39 @@ function renderMatch({ws}) {
 }
 
 /* Nachsprechen (mit Mikrofon, sonst per Tippen) */
-function renderSay({w}) {
-  $("ex").innerHTML = `<div class="cap">${T.say[me]}</div><div class="nw"><div class="nw-c" style="display:inline-block"><span class="nw-e">${ico(w.e)}</span></div><br><button class="sp" id="sp-b">🔊 <span>${w[target]}</span></button><div class="nw-t">${w[me]}</div></div>`;
+function renderSay(it) {
+  const {w, board, bi} = it, isN = w.e.slice(0, 2) === "n:";
+  $("ex").innerHTML = `<div class="cap">${T.say[me]}</div><div class="nw${board ? " cbm" : ""}"><div class="nw-c" style="display:inline-block"><span class="nw-e">${ico(w.e)}</span></div><br><button class="sp" id="sp-b">🔊 <span>${w[target]}</span></button><div class="nw-t">${w[me]}</div></div>`;
+  if (board) $("ex").insertAdjacentHTML("beforeend", `<div class="cb" id="cb">${board.map((x, j) => `<div class="cbi ${j < bi ? "d" : j === bi ? "c" : "f"}">${j <= bi ? `${j + 1}<small>${x[target]}</small>` : "·"}</div>`).join("")}</div>`);
   $("sp-b").onclick = () => say(w[target], target);
   const my = token; let att = 0;
-  const done = (base, first) => sheetOk(w, {auto: true, pts: win(base, first)});
-  const soft = () => { lose(); showSheet({kind: "soft", title: T.later[me], sub: meaning(w), speech: [[w[target], target]]}); };
+  const quick = pts => { win(pts, att === 0); const c = $("cb") && $("cb").children[bi]; if (c) { c.className = "cbi d"; } setTimeout(() => { if (my === token) nextItem(); }, 400); };
+  const done = (base, first) => it.quick ? quick(base) : sheetOk(w, {auto: true, pts: win(base, first)});
+  const soft = () => { lose(); if (it.quick) { say(w[target], target, () => { if (my === token) setTimeout(nextItem, 200); }); return; } showSheet({kind: "soft", title: T.later[me], sub: meaning(w), speech: [[w[target], target]], auto: canSpeak()}); };
   if (!canSpeak()) {
-    const first = false; told = true;
-    say(w[target], target, () => { if (first) say(P.rep[me], me); });
+    told = true;
+    say(w[target], target);
     const n = $("next"); n.style.display = "block"; n.textContent = T.said[me]; n.onclick = () => done(5, false); return;
   }
   const go = () => setTimeout(() => { if (my === token) cdListen(o, my); }, 500);
   const o = {
-    c: [w[target]], thr: 0.5, strong: 0.8,
+    c: isN ? [w[target], w.e.slice(2)] : [w[target]], thr: 0.5, strong: 0.8, lenient: !!it.quick,
     pass: () => done(att === 0 ? 15 : att === 1 ? 10 : 5, att === 0), skip: () => done(5, false),
     fail: () => { if (++att < 3) { hint(P.again); say(w[target], target, () => { if (my === token) go(); }); } else soft(); }
   };
-  say(w[target], target, () => {
-    if (my !== token) return;
-    const first = false; told = true;
-    if (first) say(P.rep[me], me, go); else go();
-  });
+  say(w[target], target, () => { if (my !== token) return; told = true; go(); });
+}
+
+/* Alle Zahlen am Ende übersichtlich */
+function renderNums({ws}) {
+  $("ex").innerHTML = `<div class="cap">${me === "de" ? "Das sind alle Zahlen!" : "Voilà tous les nombres !"}</div><div class="cb big" id="cb">${ws.map((x, j) => `<button class="cbi" data-j="${j}">${j + 1}<small>${x[target]}</small></button>`).join("")}</div>`;
+  const my = token, cs = [...document.querySelectorAll("#cb .cbi")];
+  cs.forEach((c, j) => c.onclick = () => say(ws[j][target], target));
+  (async () => {
+    await sleep(400);
+    for (let j = 0; j < cs.length; j++) { if (my !== token) return; cs[j].classList.add("hi"); await sayP(ws[j][target], target); cs[j].classList.remove("hi"); await sleep(120); }
+  })();
+  const n = $("next"); n.style.display = "block"; n.textContent = T.cont[me]; n.onclick = nextItem;
 }
 
 /* Aus dem Gedächtnis sagen (Wort ist versteckt) */
@@ -1033,7 +1078,7 @@ function renderRecall({w, set}) {
   $("q-ear").onclick = () => say(qt(target), target);
   const my = token; let att = 0;
   const done = (base, first) => sheetOk(w, {auto: true, pts: win(base, first)});
-  const soft = () => { $("rv").textContent = w[target]; lose(); showSheet({kind: "soft", title: T.later[me], sub: meaning(w), speech: [[w[target], target]]}); };
+  const soft = () => { $("rv").textContent = w[target]; lose(); showSheet({kind: "soft", title: T.later[me], sub: meaning(w), speech: [[w[target], target]], auto: true}); };
   const go = () => setTimeout(() => { if (my === token) cdListen(o, my); }, 500);
   const o = {
     c: [w[target]], thr: 0.5, strong: 0.8,
@@ -1051,7 +1096,7 @@ function renderRecall({w, set}) {
 /* Grammatik-Karte: Lola liest vor, die Zeilen leuchten der Reihe nach auf */
 function renderInfo({note, rows, cap}) {
   const pill = r => { if (!r.pill) return fill(r.t); const i = r.t.indexOf(" "); return `<span class="pl" style="background:${r.col}">${r.t.slice(0, i)}</span> ${fill(r.t.slice(i + 1))}`; };
-  $("ex").innerHTML = `<div class="cap">${(cap || T.learn)[me]}</div><div class="say"><div class="av">${MAS.lola}</div><div class="bub"><div class="bub-t" style="font-size:19px">${fill(note[me])}</div></div></div><div class="irows">${rows.map((r, i) => `<button class="ir" data-i="${i}" style="--c:${r.col || "#8a6bff"}"><span class="ie">${ico(r.e)}</span><span class="it2"><b>${pill(r)}</b>${r.m ? `<small>${fill(r.m)}</small>` : ""}</span><span class="isp">🔊</span></button>`).join("")}</div>`;
+  $("ex").innerHTML = `<div class="cap">${(cap || T.learn)[me]}</div><div class="say"><div class="av">${MAS.lola}</div><div class="bub"><div class="bub-t" style="font-size:19px">${fill(note[me])}</div></div></div><div class="irows">${rows.map((r, i) => `<button class="ir" data-i="${i}" style="--c:${r.col || "#8a6bff"}"><span class="ie">${ico(r.e)}</span><span class="it2"><b>${pill(r)}</b>${r.tr ? `<em class="trl">${r.tr}</em>` : ""}${r.m ? `<small>${fill(r.m)}</small>` : ""}</span><span class="isp">🔊</span></button>`).join("")}</div>`;
   const my = token, btns = [...document.querySelectorAll(".ir")];
   btns.forEach((b, i) => b.onclick = () => say(fill(rows[i].t), target));
   (async () => {
@@ -1073,11 +1118,11 @@ function renderQuiz(it) {
   const trs = it.tr ? (typeof it.tr === "string" ? it.tr : it.tr[me]) : "";
   const opts = it.shuf ? shuffle(it.opts) : it.opts, palette = ["#8a6bff", "#43a3ff", "#ff9f5a", "#3fc464"];
   const long = opts.some(o => o.length > 14), cc = long ? 1 : opts.length === 3 ? 3 : 2;
-  $("ex").innerHTML = `<div class="cap">${(it.cap || T.which)[me]}</div>${q ? `<div class="say"><div class="av">${MAS.lola}</div><div class="bub"><div class="bub-t">${q.replace("___", "<u>&nbsp;&nbsp;&nbsp;&nbsp;</u>")}</div></div></div>` : ""}<div class="qpic"><span>${ico(it.e)}</span></div>${trs && !q ? `<div class="qtr">${fill(trs)}</div>` : ""}<div class="qo" id="qo" style="--c:${cc}"></div>`;
+  $("ex").innerHTML = `<div class="cap">${(it.cap || T.which)[me]}</div>${q ? `<div class="say"><div class="av">${MAS.lola}</div><div class="bub"><div class="bub-t">${q.replace("___", "<u>&nbsp;&nbsp;&nbsp;&nbsp;</u>")}</div></div></div>` : ""}<div class="qpic${it.num ? " sm" : ""}"><span>${ico(it.e)}</span></div>${trs && !q ? `<div class="qtr">${fill(trs)}</div>` : ""}<div class="qo" id="qo" style="--c:${cc}"></div>`;
   let busy = false, wrong = 0;
   const heard = it.hear !== undefined ? it.hear : (q ? q.replace("___", "").trim() : null);
   opts.forEach((o, i) => {
-    const b = document.createElement("button"); b.className = "qb" + (/[A-Za-zÀ-ÿ0-9]/.test(o) ? "" : " emo"); b.textContent = o; b.dataset.o = o;
+    const b = document.createElement("button"); b.className = "qb" + (it.num ? " numq" : /[A-Za-zÀ-ÿ0-9]/.test(o) ? "" : " emo"); b.textContent = o; b.dataset.o = o;
     b.style.setProperty("--k", COL[o.toLowerCase()] || palette[i % 4]);
     b.onclick = async () => {
       if (busy) return; busy = true;
@@ -1344,10 +1389,12 @@ function cdListen(o, my, manual) {
   const sid = ++lid, r = rec = new SR(), t0 = Date.now();
   lg("listen" + (manual ? " (tap)" : ""));
   r.lang = TAG[target]; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
-  let done = false, base = "", last = "", best = {i: -1, s: 0, l: 0}, grace = null, quiet = null, everStarted = false, heard = 0;
+  let done = false, base = "", last = "", best = {i: -1, s: 0, l: 0}, grace = null, quiet = null, everStarted = false, heard = 0, gotText = false, lenT = null;
   const live = () => lid === sid && !done && my === token;
   const end = ok => {
-    if (done) return; done = true; clearTimeout(grace); clearTimeout(quiet);
+    if (done) return; done = true; clearTimeout(grace); clearTimeout(quiet); clearTimeout(lenT);
+    if (!ok && o.lenient && !gotText && heard > 0) { ok = true; best = {i: 0, s: 1, l: 1}; lg("lenient"); }
+    if (ok && best.i < 0) best.i = 0;
     try { r.abort(); } catch (e) {}
     cdStop(); rec = null;
     lg("round " + (ok ? "ok" : "fail") + " heard=" + heard);
@@ -1367,7 +1414,7 @@ function cdListen(o, my, manual) {
   r.onsoundstart = () => { heard++; lg("sound"); };
   r.onresult = e => {
     if (!live()) return;
-    heard++;
+    heard++; gotText = true; clearTimeout(lenT);
     const rs = Array.from(e.results);
     last = rs.map(x => x[0].transcript).join(" ");
     const full = (base + " " + last).trim(); lg("result " + full.slice(0, 24));
@@ -1383,7 +1430,8 @@ function cdListen(o, my, manual) {
     else if (best.s >= o.thr) { if (o.hl) o.hl(best.i); quiet = setTimeout(() => end(true), 1800); }
   };
   r.onstart = () => { lg("start"); everStarted = true; if (live()) $("dbg").textContent = "🎙 …"; };
-  r.onspeechstart = () => { heard++; lg("speech"); if (live()) $("dbg").textContent = "🗣"; };
+  r.onspeechstart = () => { heard++; lg("speech"); if (live()) $("dbg").textContent = "🗣"; if (o.lenient && !gotText && !lenT) lenT = setTimeout(() => { if (live() && !gotText) end(true); }, 2600); };
+  r.onnomatch = () => lg("nomatch");
   r.onerror = e => {
     lg("err " + e.error);
     if (!live()) return;
