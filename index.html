@@ -419,6 +419,22 @@ h1{font-size:32px;line-height:1.1;margin:6px 0 4px}
 .qb.hl{animation:pulse 1s infinite}
 .qb.shake{animation:sh .4s}
 .bub-t u{display:inline-block;border-bottom:3px solid var(--ink);min-width:60px}
+
+html,body,.screen{overscroll-behavior-y:contain}
+.p-top{position:sticky;top:0;z-index:30;background:var(--bg);padding-bottom:8px}
+.p-top .ib,#sc-back{width:58px;height:58px;border-radius:50%;border:3px solid #d03a68;border-bottom-width:6px;background:#ff5c8d;color:#fff;font-size:30px;font-weight:700;padding:0;flex:none;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.xb{width:58px;height:58px;background:#ff5c8d;border-color:#d03a68;color:#fff;font-size:32px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+#fx{display:none;position:absolute;inset:0;z-index:30;overflow:hidden;background:rgba(255,255,255,.28)}
+#fx.on{display:block}
+#fx .fl{position:absolute;bottom:-70px;font-size:var(--s,34px);opacity:0;animation:flyUp 2.1s ease-out var(--d,0s) forwards}
+@keyframes flyUp{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-105vh) translateX(var(--x,0px)) scale(1.15);opacity:0}}
+.fxc{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);text-align:center;width:90%;animation:fxPop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes fxPop{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+.fxh{font-size:120px;line-height:1;filter:drop-shadow(0 6px 0 rgba(0,0,0,.12))}
+.fxp{display:block;width:max-content;margin:0 auto 8px;background:#fff;border-radius:16px;padding:2px 16px;font-size:30px;font-weight:700;color:var(--green-d);box-shadow:0 3px 0 rgba(0,0,0,.1)}
+.fxs{margin-top:10px;font-size:21px;font-weight:600;background:rgba(255,255,255,.9);border-radius:14px;padding:4px 14px;display:inline-block}
+#dbg.heard{display:inline-block;font-size:24px;font-weight:700;color:var(--ink);background:#fff;border:3px solid var(--line);border-radius:18px;padding:4px 18px;min-height:0;max-width:94%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dbg.heard.good{background:var(--green);border-color:var(--green-d);color:#fff;animation:pulse .5s}
 </style>
   <div id="l-top"><button class="xb" id="l-x" aria-label="Schließen">✕</button><div class="prog"><i id="pg"></i></div><div class="pill" id="score"><span id="pts">⭐ 0</span><span id="combo"></span></div><button class="mtg on" id="mtg" aria-label="Mikrofon an oder aus" role="switch"><span>🎤</span><i class="kn"></i></button><button class="ib" id="t-pause" aria-label="Pause" style="display:none;width:46px;height:46px"></button><button class="ib" id="t-ear" style="display:none;width:42px;height:42px;font-size:19px" aria-label="Nochmal hören">🔁</button></div>
   <div id="goal"></div>
@@ -431,6 +447,7 @@ h1{font-size:32px;line-height:1.1;margin:6px 0 4px}
     <div id="dbg"></div>
     <button class="btn" id="next"></button>
   </div>
+  <div id="fx"></div>
   <div id="sheet"><div class="in"><div class="sh-r"><div id="sh-t"></div><div id="sh-p"></div></div><div id="sh-s"></div><button class="btn" id="sh-b"></button></div></div>
 </div>
 
@@ -507,7 +524,10 @@ let me = "de", target = "fr";
 let token = 0, sayId = 0, rec = null, lid = 0, cdT = null, told = false;
 let cur = null, run = null, steps = [], si = 0, lastLine = "", player = null;
 
-const show = id => { document.querySelectorAll(".screen").forEach(s => s.classList.remove("on")); $(id).classList.add("on"); };
+const show = id => {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("on")); $(id).classList.add("on");
+  try { if (typeof player !== "undefined" && player && ["s-path", "s-scen", "s-lesson"].includes(id)) localStorage.setItem("kk-nav", JSON.stringify({n: player.name, me, s: id, l: id === "s-lesson" && cur ? cur.l.id : ""})); else if (id === "s-lang") localStorage.removeItem("kk-nav"); } catch (e) {}
+};
 const name = () => player ? player.name : "Mia";
 const fill = s => s.replace(/\{n\}/g, name());
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
@@ -621,8 +641,10 @@ Object.assign(SETS, {
 });
 const dat = d => d.replace(/^(der|das) /, "zum ").replace(/^die /, "zur ");
 const acc = d => d.replace(/^der /, "den ");
-const advQ = (k, w) => k === "where" ? L(`Wo ist ${w.de}?`, `Où est ${w.fr} ?`)
-  : k === "go" ? L(`Geh ${dat(w.de)}!`, `Va vers ${w.fr} !`) : L(`Nimm ${acc(w.de)}!`, `Prends ${w.fr} !`);
+const frA = f => f.replace(/^le /, "au ").replace(/^la /, "à la ").replace(/^l’/, "à l’");
+const advQ = (k, w, w2) => k === "where" ? L(`Wo ist ${w.de}?`, `Où est ${w.fr} ?`)
+  : k === "go" ? L(`Geh ${dat(w.de)}!`, `Va vers ${w.fr} !`)
+  : k === "bring" ? L(`Bring ${acc(w.de)} ${dat(w2.de)}!`, `Apporte ${w.fr} ${frA(w2.fr)} !`) : L(`Nimm ${acc(w.de)}!`, `Prends ${w.fr} !`);
 
 /* Eigene Zeichnungen für die Räume (laufen auch auf alten Geräten ohne neue Emojis) */
 const G = (w, h, inner) => ({w, h, svg: `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g stroke="#3b3560" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${inner}</g></svg>`});
@@ -644,6 +666,26 @@ const ART = {
   chair: G(56, 84, `<rect x="8" y="4" width="40" height="38" rx="6" fill="#43a3ff"/><rect x="14" y="10" width="28" height="26" rx="3" fill="#7fc0ff" stroke="none"/><rect x="4" y="40" width="48" height="12" rx="5" fill="#2f86e0"/><rect x="8" y="52" width="7" height="28" rx="2" fill="#8a5a33"/><rect x="41" y="52" width="7" height="28" rx="2" fill="#8a5a33"/>`),
   book: G(54, 48, `<rect x="3" y="32" width="48" height="13" rx="3" fill="#ff5c8d"/><rect x="8" y="19" width="40" height="13" rx="3" fill="#3fc464"/><rect x="5" y="6" width="42" height="13" rx="3" fill="#ffc83d"/><path d="M10 38.5 H44 M14 25.5 H42 M11 12.5 H40" stroke="#fff" fill="none"/>`)
 };
+const E = (ch, n = 44) => ({w: n, h: n, svg: `<svg viewBox="0 0 ${n} ${n}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><text x="${n / 2}" y="${Math.round(n * 0.82)}" font-size="${Math.round(n * 0.84)}" text-anchor="middle">${ch}</text></svg>`});
+Object.assign(ART, {
+  fridge: G(60, 120, `<rect x="4" y="3" width="52" height="114" rx="8" fill="#e8f4ff"/><path d="M4 42 H56"/><rect x="45" y="14" width="5" height="22" rx="2" fill="#8aa0c4"/><rect x="45" y="52" width="5" height="34" rx="2" fill="#8aa0c4"/><circle cx="16" cy="22" r="3" fill="#ff5c8d" stroke="none"/><circle cx="26" cy="26" r="3" fill="#ffc83d" stroke="none"/>`),
+  stove: G(80, 76, `<rect x="3" y="10" width="74" height="63" rx="6" fill="#d6dbe8"/><rect x="3" y="4" width="74" height="12" rx="4" fill="#9aa3bd"/><rect x="12" y="30" width="56" height="34" rx="5" fill="#2e2c5a"/><rect x="16" y="34" width="48" height="26" rx="3" fill="#8fd0ff" stroke="none" opacity=".5"/><circle cx="20" cy="22" r="3" fill="#ff5c8d" stroke="none"/><circle cx="40" cy="22" r="3" fill="#ffc83d" stroke="none"/><circle cx="60" cy="22" r="3" fill="#3fc464" stroke="none"/>`),
+  sink: G(90, 70, `<rect x="4" y="22" width="82" height="45" rx="5" fill="#c98a55"/><path d="M45 22 V67"/><rect x="2" y="14" width="86" height="12" rx="4" fill="#cfd6e8"/><rect x="26" y="8" width="38" height="10" rx="4" fill="#9aa3bd"/><path d="M45 8 V2 H58" fill="none" stroke-width="4"/><circle cx="38" cy="44" r="2.5" fill="#fff" stroke="none"/><circle cx="52" cy="44" r="2.5" fill="#fff" stroke="none"/>`),
+  cupboard: G(80, 100, `<rect x="3" y="3" width="74" height="94" rx="6" fill="#d99a5b"/><path d="M40 3 V97"/><rect x="9" y="9" width="26" height="82" rx="3" fill="#e8b27a" stroke="none"/><rect x="45" y="9" width="26" height="82" rx="3" fill="#e8b27a" stroke="none"/><circle cx="34" cy="50" r="3.5" fill="#6b4020"/><circle cx="46" cy="50" r="3.5" fill="#6b4020"/>`),
+  tub: G(130, 62, `<rect x="14" y="50" width="9" height="10" rx="3" fill="#9aa3bd"/><rect x="107" y="50" width="9" height="10" rx="3" fill="#9aa3bd"/><path d="M4 18 H126 V34 Q126 52 108 52 H22 Q4 52 4 34 Z" fill="#fff"/><path d="M10 26 H120" fill="none" stroke="#bfe6ff"/><path d="M104 18 V6 Q104 2 98 2 H90" fill="none" stroke-width="4"/><circle cx="108" cy="9" r="3" fill="#43a3ff" stroke="none"/><circle cx="30" cy="12" r="4" fill="#fff"/><circle cx="40" cy="8" r="3" fill="#fff"/>`),
+  basin: G(70, 80, `<rect x="24" y="36" width="22" height="42" rx="4" fill="#fff"/><path d="M4 18 H66 V28 Q66 40 54 40 H16 Q4 40 4 28 Z" fill="#fff"/><path d="M35 18 V8 H46" fill="none" stroke-width="4"/><circle cx="35" cy="6" r="3" fill="#43a3ff" stroke="none"/>`),
+  mirror: G(54, 70, `<ellipse cx="27" cy="35" rx="23" ry="31" fill="#c98a55"/><ellipse cx="27" cy="35" rx="18" ry="26" fill="#d9f1ff"/><path d="M16 22 Q20 14 28 12" fill="none" stroke="#fff" stroke-width="3"/>`),
+  wc: G(48, 74, `<rect x="8" y="3" width="32" height="30" rx="5" fill="#fff"/><rect x="34" y="8" width="8" height="5" rx="2" fill="#9aa3bd"/><path d="M6 36 H42 Q44 52 32 56 L34 70 H14 L16 56 Q4 52 6 36Z" fill="#fff"/>`),
+  towel: G(44, 70, `<rect x="4" y="4" width="36" height="6" rx="3" fill="#9aa3bd"/><path d="M8 10 H36 V58 Q22 66 8 58 Z" fill="#ff7aa2"/><path d="M8 24 H36 M8 32 H36" fill="none" stroke="#fff"/>`),
+  duck: G(46, 42, `<ellipse cx="22" cy="28" rx="18" ry="11" fill="#ffd23d"/><circle cx="31" cy="14" r="9" fill="#ffd23d"/><path d="M38 14 L46 17 L38 19Z" fill="#ff9f5a"/><circle cx="33" cy="11" r="1.8" fill="#3b3560" stroke="none"/><path d="M8 26 Q14 34 22 28" fill="none"/>`),
+  tree: G(100, 130, `<rect x="42" y="70" width="16" height="56" rx="4" fill="#8a5a33"/><circle cx="50" cy="40" r="30" fill="#4dbb5a"/><circle cx="28" cy="58" r="22" fill="#5ccb69"/><circle cx="72" cy="58" r="22" fill="#5ccb69"/><circle cx="42" cy="34" r="5" fill="#ff5c5c" stroke="none"/><circle cx="62" cy="46" r="5" fill="#ff5c5c" stroke="none"/><circle cx="34" cy="58" r="5" fill="#ff5c5c" stroke="none"/>`),
+  bench: G(100, 56, `<rect x="10" y="34" width="8" height="18" rx="2" fill="#6b4020"/><rect x="82" y="34" width="8" height="18" rx="2" fill="#6b4020"/><rect x="4" y="22" width="92" height="12" rx="4" fill="#c98a55"/><rect x="6" y="4" width="88" height="10" rx="4" fill="#d99a5b"/><rect x="12" y="14" width="6" height="10" fill="#6b4020"/><rect x="82" y="14" width="6" height="10" fill="#6b4020"/>`),
+  fence: G(110, 56, `<g fill="#fff"><rect x="4" y="6" width="14" height="48" rx="4"/><rect x="24" y="6" width="14" height="48" rx="4"/><rect x="44" y="6" width="14" height="48" rx="4"/><rect x="64" y="6" width="14" height="48" rx="4"/><rect x="84" y="6" width="14" height="48" rx="4"/></g><rect x="2" y="18" width="104" height="6" rx="2" fill="#e8c9a0"/><rect x="2" y="38" width="104" height="6" rx="2" fill="#e8c9a0"/>`),
+  board: G(130, 76, `<rect x="3" y="3" width="124" height="62" rx="6" fill="#c98a55"/><rect x="9" y="9" width="112" height="50" rx="3" fill="#2f7d5a"/><path d="M20 24 H70 M20 38 H96 M20 50 H54" fill="none" stroke="#fff" stroke-width="3"/><rect x="40" y="65" width="50" height="8" rx="3" fill="#a8693a"/>`),
+  clock: E("🕐", 46), apple: E("🍎", 44), bread: E("🍞", 46), pan: E("🍳", 46), sun: E("☀️", 60), cloud: E("☁️", 60), butterfly: E("🦋", 46), snail: E("🐌", 46), bee: E("🐝", 44),
+  pencil: E("✏️", 40), backpack: E("🎒", 52), globe: E("🌍", 46)
+});
+
 const ROOMS = {
   living: {
     wall: "repeating-linear-gradient(90deg,#ffe3a6 0 6%,#ffeec9 6% 12%)",
@@ -660,7 +702,10 @@ const ROOMS = {
       {id: "lamp", art: "lamp", de: "die Lampe", fr: "la lampe", x: 53, y: 24, w: 6},
       {id: "flower", art: "flower", de: "die Blume", fr: "la fleur", x: 83, y: 12, w: 8}
     ],
-    tasks: [["where", "flower"], ["where", "sofa"], ["go", "tv"], ["where", "window"], ["take", "flower"], ["where", "picture"], ["go", "rug"], ["go", "door"]]
+    tasks: [["where", "flower"], ["where", "sofa"], ["go", "tv"], ["where", "window"], ["take", "flower"], ["where", "picture"], ["go", "rug"], ["go", "door"]],
+    lv1: ["rug", "door", "sofa", "window", "tv", "flower"],
+    tasks1: [["where", "flower"], ["where", "sofa"], ["go", "tv"], ["go", "door"], ["where", "window"]],
+    tasks3: [["where", "lamp"], ["where", "flower"], ["bring", "flower", "sofa"], ["go", "window"], ["where", "picture"], ["bring", "flower", "tv"], ["go", "shelf"], ["where", "rug"], ["go", "door"], ["bring", "flower", "rug"], ["where", "shelf"], ["where", "tv"]]
   },
   kids: {
     wall: "radial-gradient(circle at 12px 12px,rgba(255,255,255,.6) 3px,transparent 4px) 0 0/28px 28px,#bfe6ff",
@@ -677,7 +722,92 @@ const ROOMS = {
       {id: "ball", art: "ball", de: "der Ball", fr: "le ballon", x: 72, y: 8, w: 8},
       {id: "book", art: "book", de: "das Buch", fr: "le livre", x: 88, y: 9, w: 9}
     ],
-    tasks: [["where", "teddy"], ["where", "bed"], ["take", "ball"], ["go", "chair"], ["take", "book"], ["where", "lamp"], ["go", "table"], ["where", "window"]]
+    tasks: [["where", "teddy"], ["where", "bed"], ["take", "ball"], ["go", "chair"], ["take", "book"], ["where", "lamp"], ["go", "table"], ["where", "window"]],
+    lv1: ["rug", "bed", "window", "teddy", "ball", "table"],
+    tasks1: [["where", "teddy"], ["where", "bed"], ["take", "ball"], ["go", "table"], ["where", "window"]],
+    tasks3: [["where", "book"], ["bring", "teddy", "bed"], ["go", "chair"], ["where", "lamp"], ["bring", "ball", "table"], ["where", "window"], ["bring", "book", "table"], ["go", "bed"], ["where", "teddy"], ["bring", "teddy", "chair"], ["go", "rug"], ["where", "table"]],
+  },
+  kitchen: {
+    wall: "radial-gradient(circle at 10px 10px,rgba(255,255,255,.7) 3px,transparent 4px) 0 0/26px 26px,#ffe9a8",
+    floor: "repeating-linear-gradient(90deg,#f3d6e0 0 14%,#e9c3d1 14% 14.8%)",
+    intro: L("Hallo {n}! Das ist meine Küche.", "Bonjour {n} ! Voici ma cuisine."),
+    items: [
+      {id: "fridge", art: "fridge", de: "der Kühlschrank", fr: "le frigo", x: 9, y: 28, w: 12},
+      {id: "stove", art: "stove", de: "der Herd", fr: "la cuisinière", x: 27, y: 28, w: 18},
+      {id: "sink", art: "sink", de: "das Spülbecken", fr: "l’évier", x: 48, y: 28, w: 20},
+      {id: "window", art: "window", de: "das Fenster", fr: "la fenêtre", x: 48, y: 52, w: 14, wall: 1},
+      {id: "cupboard", art: "cupboard", de: "der Schrank", fr: "le placard", x: 27, y: 52, w: 12, wall: 1},
+      {id: "table", art: "table", de: "der Tisch", fr: "la table", x: 79, y: 26, w: 22},
+      {id: "apple", art: "apple", de: "der Apfel", fr: "la pomme", x: 74, y: 40, w: 6, z: 88},
+      {id: "bread", art: "bread", de: "das Brot", fr: "le pain", x: 84, y: 40, w: 7, z: 88},
+      {id: "pan", art: "pan", de: "die Pfanne", fr: "la poêle", x: 27, y: 45, w: 7, z: 88},
+      {id: "rug", art: "rug2", de: "der Teppich", fr: "le tapis", x: 56, y: 5, w: 32, flat: 1}
+    ],
+    lv1: ["fridge", "stove", "window", "table", "apple", "bread"],
+    tasks1: [["where", "fridge"], ["where", "apple"], ["go", "table"], ["where", "window"], ["take", "bread"]],
+    tasks: [["where", "stove"], ["where", "bread"], ["take", "apple"], ["go", "sink"], ["where", "fridge"], ["take", "pan"], ["go", "table"], ["where", "cupboard"]],
+    tasks3: [["where", "stove"], ["bring", "apple", "fridge"], ["where", "window"], ["bring", "bread", "table"], ["go", "sink"], ["where", "pan"], ["bring", "pan", "sink"], ["where", "cupboard"], ["go", "rug"], ["bring", "apple", "table"], ["where", "fridge"], ["go", "stove"]]
+  },
+  bath: {
+    wall: "repeating-linear-gradient(0deg,rgba(255,255,255,.6) 0 2px,transparent 2px 26px),repeating-linear-gradient(90deg,rgba(255,255,255,.6) 0 2px,transparent 2px 26px),#bfeee8",
+    floor: "repeating-linear-gradient(90deg,#cfe3f7 0 14%,#bcd5ee 14% 14.8%)",
+    intro: L("Hallo {n}! Das ist mein Badezimmer.", "Bonjour {n} ! Voici ma salle de bain."),
+    items: [
+      {id: "tub", art: "tub", de: "die Badewanne", fr: "la baignoire", x: 24, y: 27, w: 34},
+      {id: "duck", art: "duck", de: "die Ente", fr: "le canard", x: 20, y: 40, w: 7, z: 88},
+      {id: "window", art: "window", de: "das Fenster", fr: "la fenêtre", x: 28, y: 52, w: 13, wall: 1},
+      {id: "wc", art: "wc", de: "das WC", fr: "le WC", x: 60, y: 27, w: 10},
+      {id: "towel", art: "towel", de: "das Handtuch", fr: "la serviette", x: 62, y: 50, w: 8, wall: 1},
+      {id: "basin", art: "basin", de: "das Waschbecken", fr: "le lavabo", x: 80, y: 27, w: 14},
+      {id: "mirror", art: "mirror", de: "der Spiegel", fr: "le miroir", x: 80, y: 50, w: 11, wall: 1},
+      {id: "rug", art: "rug", de: "der Teppich", fr: "le tapis", x: 48, y: 5, w: 28, flat: 1}
+    ],
+    lv1: ["tub", "duck", "wc", "basin", "mirror", "towel"],
+    tasks1: [["where", "tub"], ["where", "mirror"], ["go", "wc"], ["where", "duck"], ["go", "basin"]],
+    tasks: [["where", "towel"], ["take", "duck"], ["go", "tub"], ["where", "basin"], ["where", "window"], ["go", "mirror"], ["where", "wc"], ["go", "rug"]],
+    tasks3: [["where", "towel"], ["bring", "duck", "basin"], ["go", "mirror"], ["where", "window"], ["bring", "duck", "tub"], ["where", "wc"], ["bring", "towel", "tub"], ["go", "rug"], ["where", "basin"], ["bring", "towel", "basin"], ["where", "duck"], ["go", "wc"]]
+  },
+  garden: {
+    wall: "radial-gradient(circle at 88% 22%,#fff6b8 0 6%,transparent 6.5%),linear-gradient(#a9dcff,#e4f5ff)",
+    floor: "repeating-linear-gradient(90deg,#8fd57a 0 14%,#7fca6b 14% 14.8%)",
+    intro: L("Hallo {n}! Das ist mein Garten.", "Bonjour {n} ! Voici mon jardin."),
+    items: [
+      {id: "tree", art: "tree", de: "der Baum", fr: "l’arbre", x: 14, y: 25, w: 22},
+      {id: "bench", art: "bench", de: "die Bank", fr: "le banc", x: 44, y: 26, w: 22},
+      {id: "fence", art: "fence", de: "der Zaun", fr: "la clôture", x: 80, y: 26, w: 30},
+      {id: "flower", art: "flower", de: "die Blume", fr: "la fleur", x: 62, y: 8, w: 8},
+      {id: "ball", art: "ball", de: "der Ball", fr: "le ballon", x: 30, y: 7, w: 8},
+      {id: "sun", art: "sun", de: "die Sonne", fr: "le soleil", x: 90, y: 62, w: 10, wall: 1},
+      {id: "cloud", art: "cloud", de: "die Wolke", fr: "le nuage", x: 40, y: 66, w: 13, wall: 1},
+      {id: "butterfly", art: "butterfly", de: "der Schmetterling", fr: "le papillon", x: 56, y: 42, w: 7, wall: 1},
+      {id: "bee", art: "bee", de: "die Biene", fr: "l’abeille", x: 72, y: 44, w: 6, wall: 1},
+      {id: "snail", art: "snail", de: "die Schnecke", fr: "l’escargot", x: 90, y: 7, w: 7, flat: 1}
+    ],
+    lv1: ["tree", "bench", "flower", "ball", "sun", "butterfly"],
+    tasks1: [["where", "tree"], ["where", "flower"], ["take", "ball"], ["go", "bench"], ["where", "sun"]],
+    tasks: [["where", "butterfly"], ["go", "tree"], ["take", "flower"], ["where", "cloud"], ["go", "bench"], ["where", "fence"], ["take", "ball"], ["where", "snail"]],
+    tasks3: [["where", "bee"], ["bring", "ball", "tree"], ["where", "cloud"], ["bring", "flower", "bench"], ["go", "fence"], ["where", "snail"], ["bring", "ball", "bench"], ["where", "sun"], ["go", "tree"], ["bring", "flower", "fence"], ["where", "butterfly"], ["go", "bench"]]
+  },
+  school: {
+    wall: "linear-gradient(#fff2c4,#ffe5a0)",
+    floor: "repeating-linear-gradient(90deg,#d9a566 0 14%,#cb9658 14% 14.8%)",
+    intro: L("Hallo {n}! Das ist meine Schule.", "Bonjour {n} ! Voici mon école."),
+    items: [
+      {id: "door", art: "door", de: "die Tür", fr: "la porte", x: 7, y: 36, w: 11, wall: 1},
+      {id: "board", art: "board", de: "die Tafel", fr: "le tableau", x: 32, y: 40, w: 32, wall: 1},
+      {id: "clock", art: "clock", de: "die Uhr", fr: "l’horloge", x: 62, y: 62, w: 7, wall: 1},
+      {id: "chair", art: "chair", de: "der Stuhl", fr: "la chaise", x: 52, y: 26, w: 9},
+      {id: "desk", art: "table", de: "der Tisch", fr: "le bureau", x: 70, y: 26, w: 22},
+      {id: "window", art: "window", de: "das Fenster", fr: "la fenêtre", x: 90, y: 52, w: 13, wall: 1},
+      {id: "book", art: "book", de: "das Buch", fr: "le livre", x: 65, y: 40, w: 8, z: 88},
+      {id: "pencil", art: "pencil", de: "der Bleistift", fr: "le crayon", x: 71, y: 40, w: 5, z: 88},
+      {id: "globe", art: "globe", de: "der Globus", fr: "le globe", x: 77, y: 40, w: 7, z: 88},
+      {id: "backpack", art: "backpack", de: "der Rucksack", fr: "le sac à dos", x: 14, y: 6, w: 10}
+    ],
+    lv1: ["door", "board", "desk", "chair", "book", "backpack"],
+    tasks1: [["where", "board"], ["where", "book"], ["go", "door"], ["where", "backpack"], ["go", "chair"]],
+    tasks: [["where", "clock"], ["take", "book"], ["go", "desk"], ["where", "pencil"], ["where", "globe"], ["go", "board"], ["take", "backpack"], ["where", "window"]],
+    tasks3: [["where", "clock"], ["bring", "book", "desk"], ["where", "pencil"], ["bring", "backpack", "chair"], ["go", "board"], ["where", "globe"], ["bring", "book", "backpack"], ["where", "window"], ["bring", "pencil", "board"], ["go", "door"], ["where", "chair"], ["bring", "globe", "door"]]
   }
 };
 
@@ -797,7 +927,20 @@ const gArt = () => {
   const qa = p => ({t: "quiz", e: p.w.e, q: `___ ${p.noun}`, cap: T.which, opts: arts, ans: p.art, say: `${p.art} ${p.noun}`, tr: p.w[me]});
   const qo = p => ({t: "quiz", e: p.w.e, q: `___ ${p.noun}`, cap: T.which, opts: one, ans: ONE[p.art], say: `${ONE[p.art]} ${p.noun}`, tr: p.w[me]});
   const rest = P.filter(p => !ex.includes(p));
+  const frOn = target === "fr";
+  const intro = [
+    {t: "info", cap: L("Was heißt le, la?", "Que veut dire der, die, das ?"), note: L(
+      "Im Französischen hat jedes Ding ein „Geschlecht“: männlich oder weiblich. Das hat nichts mit Jungen oder Mädchen zu tun! Ein kleines Wort davor zeigt es: „le“ heißt „der“, „la“ heißt „die“. Vor a, e, i, o, u wird beides zu „l’“.",
+      "En allemand, chaque nom a un petit mot devant lui : « der » (masculin), « die » (féminin) ou « das » (neutre). Ça n’a rien à voir avec les garçons et les filles ! « der » = le, « die » = la, « das » = ni l’un ni l’autre."),
+     rows: frOn ? [{e: "🐶", t: "le chien", m: "le = der (männlich)", col: COL.le, pill: 1}, {e: "🌸", t: "la fleur", m: "la = die (weiblich)", col: COL.la, pill: 1}, {e: "🏫", t: "l’école", m: "l’ = vor a, e, i, o, u", col: "#8a6bff"}]
+       : [{e: "🐶", t: "der Hund", m: "der = le (masculin)", col: COL.der, pill: 1}, {e: "🌸", t: "die Blume", m: "die = la (féminin)", col: COL.die, pill: 1}, {e: "🚗", t: "das Auto", m: "das = neutre", col: COL.das, pill: 1}]},
+    {t: "info", cap: L("So merkst du es dir", "Comment le retenir"), note: L(
+      "Lerne jedes Wort immer mit seinem kleinen Begleiter! Nicht „chien“, sondern „le chien“. Die Farben helfen: Blau ist „le“, Rosa ist „la“. Dann klingt es später ganz von selbst richtig.",
+      "Apprends chaque mot avec son petit compagnon ! Pas « Hund », mais « der Hund ». Les couleurs aident : bleu = der, rose = die, vert = das. Après, ça sonne juste tout seul."),
+     rows: rows(p => `${p.art} ${p.noun}`)}
+  ];
   return [
+    ...intro,
     {t: "info", note: L(`Vor jedem Wort steht ein kleines Wort: ${orJoin(arts)}. Jedes hat seine Farbe!`, `Devant chaque mot, il y a un petit mot : ${orJoin(arts)}. Chacun a sa couleur !`), rows: rows(p => `${p.art} ${p.noun}`)},
     ...rest.slice(0, 4).map(qa),
     {t: "info", note: L(`Ein Ding von vielen? Dann sagst du ${orJoin(one)}.`, `Une chose parmi d’autres ? On dit ${orJoin(one)}.`), rows: rows(p => `${ONE[p.art]} ${p.noun}`)},
@@ -806,6 +949,19 @@ const gArt = () => {
   ];
 };
 const gPron = () => {
+  const PLn = X(["wir", "ihr", "sie"], ["nous", "vous", "ils", "elles"]), PLc = X(["Wir", "Ihr", "Sie"], ["Nous", "Vous", "Ils", "Elles"]), pcol = ["#ff5c8d", "#43a3ff", "#3fc464", "#ff9f5a"];
+  const plIdx = X([0, 1, 2, 2], [0, 1, 2, 3]);
+  const plPic = [["🙋🙋", 0, L("Das sind wir! (ich und andere)", "C’est nous ! (moi et les autres)")], ["👉👉", 1, L("Das seid ihr! (du und andere)", "C’est vous ! (toi et les autres)")], ["👦👦", plIdx[2], L("Das sind zwei Jungen.", "Ce sont deux garçons.")], ["👧👧", plIdx[3], L("Das sind zwei Mädchen.", "Ce sont deux filles.")]];
+  const plural = () => [
+    {t: "info", cap: L("Und viele?", "Et plusieurs ?"), note: L("Sind es mehrere? Dann gibt es drei Wörter mehr: „nous“ für uns, „vous“ für euch (oder Sie) und „ils“ oder „elles“ für sie. Bei „ils“ sind es Jungen oder gemischt, bei „elles“ nur Mädchen.", "S’il y en a plusieurs : « wir » pour nous, « ihr » pour vous, « sie » pour eux et elles (même mot !). « Sie » avec un grand S veut dire aussi « vous » poli."),
+     rows: plPic.map((r, i) => ({e: r[0], t: PLn[r[1]], m: r[2][me], col: pcol[i]}))},
+    {t: "info", cap: L("Ganze Sätze", "Phrases entières"), note: L("Auch das Verb verändert sich ein bisschen.", "Le verbe change un peu lui aussi."), rows: [
+      {e: "🙋🙋", t: X("Wir heißen Lola und Bruno.", "Nous nous appelons Lola et Bruno."), col: pcol[0]}, {e: "👉👉", t: X("Ihr heißt Lola und Bruno.", "Vous vous appelez Lola et Bruno."), col: pcol[1]},
+      {e: "👦👦", t: X("Sie heißen Max und Tom.", "Ils s’appellent Max et Tom."), col: pcol[2]}, ...(target === "fr" ? [{e: "👧👧", t: "Elles s’appellent Lea et Mia.", col: pcol[3]}] : [])]},
+    ...shuffle(plPic).map(r => ({t: "quiz", e: r[0], tr: r[2], cap: T.who, opts: PLn, ans: PLn[r[1]], say: PLn[r[1]]})).slice(0, 4),
+    {t: "quiz", e: "🙋🙋", q: X("___ heißen Lola und Bruno.", "___ nous appelons Lola et Bruno.").replace("___ nous", "___ nous"), cap: T.which, opts: PLc, ans: PLc[0], say: X("Wir heißen Lola und Bruno.", "Nous nous appelons Lola et Bruno.")},
+    {t: "quiz", e: "👉👉", q: X("___ heißt Lola und Bruno.", "___ vous appelez Lola et Bruno."), cap: T.which, opts: PLc, ans: PLc[1], say: X("Ihr heißt Lola und Bruno.", "Vous vous appelez Lola et Bruno.")}
+  ];
   const P4 = X(["ich", "du", "er", "sie"], ["je", "tu", "il", "elle"]), P4c = X(["Ich", "Du", "Er", "Sie"], ["Je", "Tu", "Il", "Elle"]);
   const cols = ["#ff5c8d", "#43a3ff", "#3fc464", "#ff9f5a"];
   const pic = [["🙋", 0, L("Das bin ich!", "C’est moi !")], ["👉", 1, L("Das bist du!", "C’est toi !")], ["👦", 2, L("Das ist ein Junge.", "C’est un garçon.")], ["👧", 3, L("Das ist ein Mädchen.", "C’est une fille.")], ["👨", 2, L("Das ist ein Mann.", "C’est un homme.")], ["👩", 3, L("Das ist eine Frau.", "C’est une femme.")]];
@@ -817,7 +973,8 @@ const gPron = () => {
       {e: "🐻", t: X("Er heißt Bruno.", "Il s’appelle Bruno."), col: cols[2]}, {e: "👧", t: X("Sie heißt Lea.", "Elle s’appelle Léa."), col: cols[3]}]},
     ...shuffle(pic).slice(0, 4).map(p => ({t: "quiz", e: p[0], tr: p[2], cap: T.who, opts: P4, ans: P4[p[1]], say: P4[p[1]]})),
     sen("🐰", "___ heiße Lola.", "___ m’appelle Lola.", 0), sen("👉", "___ heißt {n}.", "___ t’appelles {n}.", 1),
-    sen("🐻", "___ heißt Bruno.", "___ s’appelle Bruno.", 2), sen("👧", "___ heißt Lea.", "___ s’appelle Léa.", 3)
+    sen("🐻", "___ heißt Bruno.", "___ s’appelle Bruno.", 2), sen("👧", "___ heißt Lea.", "___ s’appelle Léa.", 3),
+    ...plural()
   ];
 };
 const PL = [
@@ -1049,6 +1206,8 @@ const LESSONS = [
   LS("clothes-1", 1, SEC.b, "👕", "#8a6bff", "#6746de", "Kleidung", "Vêtements", wordLesson(SETS.clothes, [], 1)),
   LS("living-1", 1, SEC.c, "🏠", "#43a3ff", "#2680d9", "Wohnzimmer", "Le salon", () => [{t: "adv", room: "living"}], {adv: 1}),
   LS("kids-1", 1, SEC.c, "🛏", "#2fc4c4", "#1c9e9e", "Kinderzimmer", "La chambre", () => [{t: "adv", room: "kids"}], {adv: 1}),
+  LS("kitchen-1", 1, SEC.c, "🍳", "#ffc83d", "#d9a01a", "Küche", "La cuisine", () => [{t: "adv", room: "kitchen"}], {adv: 1}),
+  LS("garden-1", 1, SEC.c, "🌳", "#3fc464", "#27a04a", "Garten", "Le jardin", () => [{t: "adv", room: "garden"}], {adv: 1}),
   LS("food-1", 1, SEC.d, "🍎", "#ff5c8d", "#d03a68", "Essen", "Manger", wordLesson(SETS.food, [], 1)),
   LS("wild-1", 1, SEC.d, "🦁", "#ff9f5a", "#d97a33", "Wilde Tiere", "Animaux sauvages", wordLesson(SETS.wild, [], 1)),
   LS("vehicles-1", 1, SEC.e, "🚗", "#43a3ff", "#2680d9", "Fahrzeuge", "Véhicules", wordLesson(SETS.vehicles, [], 1)),
@@ -1063,9 +1222,13 @@ const LESSONS = [
   LS("family", 2, SEC.b, "👪", "#3fc464", "#27a04a", "Familie", "La famille", wordLesson(SETS.family)),
   LS("living", 2, SEC.c, "🏠", "#43a3ff", "#2680d9", "Wohnzimmer", "Le salon", () => [{t: "adv", room: "living"}], {adv: 1}),
   LS("kids", 2, SEC.c, "🛏", "#2fc4c4", "#1c9e9e", "Kinderzimmer", "La chambre", () => [{t: "adv", room: "kids"}], {adv: 1}),
+  LS("kitchen", 2, SEC.c, "🍳", "#ffc83d", "#d9a01a", "Küche", "La cuisine", () => [{t: "adv", room: "kitchen"}], {adv: 1}),
+  LS("bath", 2, SEC.c, "🛁", "#2fc4c4", "#1c9e9e", "Badezimmer", "La salle de bain", () => [{t: "adv", room: "bath"}], {adv: 1}),
+  LS("garden", 2, SEC.c, "🌳", "#3fc464", "#27a04a", "Garten", "Le jardin", () => [{t: "adv", room: "garden"}], {adv: 1}),
   LS("farm", 2, SEC.d, "🐮", "#3fc464", "#27a04a", "Bauernhof", "La ferme", wordLesson(SETS.farm)),
   LS("wild", 2, SEC.d, "🦁", "#ff9f5a", "#d97a33", "Wilde Tiere", "Animaux sauvages", wordLesson(SETS.wild)),
   LS("food", 2, SEC.d, "🍎", "#ff5c8d", "#d03a68", "Essen", "Manger", wordLesson(SETS.food, [{t: "scene", i: 1}])),
+  LS("school", 2, SEC.c, "🏫", "#ff9f5a", "#d97a33", "Schule", "L’école", () => [{t: "adv", room: "school"}], {adv: 1}),
   LS("vehicles", 2, SEC.e, "🚗", "#43a3ff", "#2680d9", "Fahrzeuge", "Véhicules", wordLesson(SETS.vehicles)),
   /* Stufe 3: Fortgeschritten – mehr Wörter, Grammatik, Rechnen, Gespräche */
   LS("tiere-3", 3, SEC.f, "🦁", "#ff9f5a", "#d97a33", "Alle Tiere", "Tous les animaux", wordLesson(combo(SETS.pets, SETS.farm, SETS.wild), [], 3, 16)),
@@ -1078,6 +1241,10 @@ const LESSONS = [
   LS("adj-3", 3, SEC.f, "😊", "#ff7aa2", "#d0446f", "Wie ist es?", "Comment est-ce ?", wordLesson(SETS.adj, [], 3, 12)),
   LS("living-3", 3, SEC.c, "🏠", "#43a3ff", "#2680d9", "Wohnzimmer", "Le salon", () => [{t: "adv", room: "living"}], {adv: 1}),
   LS("kids-3", 3, SEC.c, "🛏", "#2fc4c4", "#1c9e9e", "Kinderzimmer", "La chambre", () => [{t: "adv", room: "kids"}], {adv: 1}),
+  LS("kitchen-3", 3, SEC.c, "🍳", "#ffc83d", "#d9a01a", "Küche", "La cuisine", () => [{t: "adv", room: "kitchen"}], {adv: 1}),
+  LS("bath-3", 3, SEC.c, "🛁", "#2fc4c4", "#1c9e9e", "Badezimmer", "La salle de bain", () => [{t: "adv", room: "bath"}], {adv: 1}),
+  LS("garden-3", 3, SEC.c, "🌳", "#3fc464", "#27a04a", "Garten", "Le jardin", () => [{t: "adv", room: "garden"}], {adv: 1}),
+  LS("school-3", 3, SEC.c, "🏫", "#ff9f5a", "#d97a33", "Schule", "L’école", () => [{t: "adv", room: "school"}], {adv: 1}),
   LS("g-pron", 3, SEC.g, "🙋", "#ff5c8d", "#d03a68", "Ich, du, er, sie", "Je, tu, il, elle", gPron, {gm: 1}),
   LS("g-art", 3, SEC.g, "🔤", "#ffc83d", "#d9a01a", "Der, die, das", "Le, la, un, une", gArt, {gm: 1}),
   LS("g-plural", 3, SEC.g, "👥", "#8a6bff", "#6746de", "Einer und viele", "Un et plusieurs", gPlural, {gm: 1}),
@@ -1280,7 +1447,7 @@ function slip() { run.combo = 0; showScore(0); buzz(40); }
 function resetUI() {
   token++; sayId++; stopRec(); cdStop();
   try { window.speechSynthesis.cancel(); } catch (e) {}
-  $("sheet").className = ""; $("opts").innerHTML = ""; $("dbg").textContent = "";
+  $("sheet").className = ""; $("fx").className = ""; $("opts").innerHTML = ""; $("dbg").textContent = ""; $("dbg").className = "";
   const h = $("hint"); h.style.display = "none"; h.style.background = "";
   $("next").style.display = "none"; $("next").className = "btn";
 }
@@ -1337,6 +1504,7 @@ function finishLesson() {
 function showSheet({kind = "ok", title, sub = "", speech, auto = false, pts = 0, onNext = nextItem}) {
   const sh = $("sheet"), my = token;
   cdStop(); stopRec(); $("next").style.display = "none"; $("hint").style.display = "none"; $("opts").innerHTML = "";
+  if (kind === "ok") return praiseFx({sub, pts, speech: speech || [], onNext});
   $("sh-t").textContent = (kind === "ok" ? "✓ " : "") + title; $("sh-s").textContent = sub;
   const pe = $("sh-p"); pe.style.display = pts > 0 ? "block" : "none"; pe.textContent = "+" + pts;
   $("sh-b").textContent = T.cont[me]; $("sh-b").className = "btn" + (kind === "soft" ? " amber" : "");
@@ -1348,6 +1516,19 @@ function showSheet({kind = "ok", title, sub = "", speech, auto = false, pts = 0,
     await sleep(60);
     for (const [t, l] of (speech || [[title, target]])) { if (my !== token) return; await sayP(t, l); }
     if (auto && my === token) { await sleep(200); go(); }
+  })();
+}
+function praiseFx({sub, pts, speech, onNext}) {
+  const my = token, f = $("fx"), em = ["❤️", "💖", "⭐", "🌟", "🎈", "✨", "💛", "💕"];
+  let h = `<div class="fxc"><div class="fxh">${["❤️", "🌟", "💖"][Math.floor(Math.random() * 3)]}</div>${pts > 0 ? `<div class="fxp">+${pts}</div>` : ""}${sub ? `<div class="fxs">${sub}</div>` : ""}</div>`;
+  for (let i = 0; i < 16; i++) h += `<span class="fl" style="left:${Math.round(Math.random() * 92)}%;--d:${(Math.random() * 0.9).toFixed(2)}s;--s:${26 + Math.round(Math.random() * 26)}px;--x:${Math.round(Math.random() * 80 - 40)}px">${em[i % em.length]}</span>`;
+  f.innerHTML = h; f.className = "on";
+  let gone = false;
+  const go = () => { if (gone || my !== token) return; gone = true; f.className = ""; onNext(); };
+  f.onclick = go;
+  (async () => {
+    const sp = (async () => { await sleep(60); for (const [t, l] of speech) { if (my !== token) return; await sayP(t, l); } })();
+    await Promise.all([sleep(2200), sp]); go();
   })();
 }
 const meaning = w => `${w[target]} = ${w[me]}`;
@@ -1382,7 +1563,7 @@ function renderPick({w, set, pool}) {
       if (o === w) {
         d.classList.add("ok"); [...$("pk").children].forEach(x => x.disabled = true);
         const n = win(wrong === 0 ? 10 : wrong === 1 ? 5 : 2, wrong === 0);
-        sheetOk(w, {pts: n, speech: [[w[target], target], [praise(), target]]}); return;
+        sheetOk(w, {pts: n, speech: [[w[target], target]]}); return;
       }
       d.classList.add("shake"); setTimeout(() => d.classList.remove("shake"), 450); wrong++; slip();
       await sayP(o[target], target); if (my !== token) return;
@@ -1406,7 +1587,7 @@ function renderMatch({ws}) {
     const a = sel; sel = null;
     if (a.i === i) {
       [a.el, el].forEach(x => { x.classList.remove("sel"); x.classList.add("ok"); });
-      if (++matched === ws.length) { const n = win(Math.max(4, 12 - 2 * mist), mist === 0); setTimeout(() => sheetOk(null, {sub: T.pairs[me], pts: n, speech: [[praise(), target]]}), 500); }
+      if (++matched === ws.length) { const n = win(Math.max(4, 12 - 2 * mist), mist === 0); setTimeout(() => sheetOk(null, {sub: T.pairs[me], pts: n}), 500); }
     } else {
       mist++; slip();
       [a.el, el].forEach(x => { x.classList.add("shake"); setTimeout(() => x.classList.remove("shake", "sel"), 450); });
@@ -1446,7 +1627,7 @@ function renderSay(it) {
   const go = () => setTimeout(() => { if (my === token) cdListen(o, my); }, 500);
   const o = {
     c: isN ? [w[target], w.e.slice(2)] : [w[target]], thr: 0.5, strong: 0.8, lenient: !!it.quick,
-    pass: () => done(att === 0 ? 15 : att === 1 ? 10 : 5, att === 0), skip: () => done(5, false),
+    pass: () => done(att === 0 ? 15 : att === 1 ? 10 : 5, att === 0), done: () => done(5, false), skip: () => { lose(); nextItem(); },
     fail: () => { if (++att < 3) { hint(P.again); say(w[target], target, () => { if (my === token) go(); }); } else soft(); }
   };
   say(w[target], target, () => { if (my !== token) return; told = true; go(); });
@@ -1476,7 +1657,7 @@ function renderRecall({w, set}) {
   const go = () => setTimeout(() => { if (my === token) cdListen(o, my); }, 500);
   const o = {
     c: [w[target]], thr: 0.5, strong: 0.8,
-    pass: () => { $("rv").textContent = w[target]; done(att === 0 ? 20 : att === 1 ? 12 : 6, att === 0); }, skip: () => { $("rv").textContent = w[target]; done(5, false); },
+    pass: () => { $("rv").textContent = w[target]; done(att === 0 ? 20 : att === 1 ? 12 : 6, att === 0); }, done: () => { $("rv").textContent = w[target]; done(5, false); }, skip: () => { lose(); nextItem(); },
     fail: () => {
       att++;
       if (att >= 3) return soft();
@@ -1543,7 +1724,7 @@ function renderQuiz(it) {
           if (ok) n += extra(5);
         }
         const pr = praise();
-        sheetOk(null, {sub: trs && q ? "" : fill(trs || ""), title: pr, pts: n, auto: true, speech: [[pr, target]]}); return;
+        sheetOk(null, {sub: trs && q ? "" : fill(trs || ""), title: pr, pts: n, auto: true}); return;
       }
       b.classList.add("shake"); setTimeout(() => b.classList.remove("shake"), 450); wrong++; slip();
       await sayP(it.num ? (target === "de" ? "Nein!" : "Non !") : o, target); if (!alive()) return;
@@ -1673,10 +1854,13 @@ $("t-ear").onclick = () => {
 
 /* ---------- Abenteuer: Lola läuft durch gezeichnete Räume ---------- */
 function runAdv({room: rid}) {
-  const R = ROOMS[rid], my = token, alive = () => my === token;
+  const R0 = ROOMS[rid], my = token, alive = () => my === token, lvl = (player && player.lv) || 2;
+  const R = Object.assign({}, R0);
+  R.tasks = (lvl === 1 && R0.tasks1) || (lvl === 3 && R0.tasks3) || R0.tasks;
+  if (lvl === 1 && R0.lv1) R.items = R0.items.filter(x => R0.lv1.includes(x.id));
   const items = Object.fromEntries(R.items.map(x => [x.id, x]));
   const hOf = x => x.w * ART[x.art].h / ART[x.art].w;
-  const zOf = x => x.flat ? 1 : 100 - Math.round(x.y);
+  const zOf = x => x.z || (x.flat ? 1 : 100 - Math.round(x.y));
   $("ex").innerHTML = `<div class="say"><div class="av">${MAS.lola}</div><div class="bub"><div class="bub-t" id="a-t">&nbsp;</div><div class="bub-s" id="a-s">&nbsp;</div></div><button class="ib" id="a-ear" aria-label="Nochmal hören">🔊</button></div>
   <div class="room-w"><div class="room" id="room" style="--wall:${R.wall};--floor:${R.floor}"><div class="floor"></div><div class="base"></div>
   ${R.items.map(x => `<button class="it${x.flat || x.wall ? "" : " sh"}" data-id="${x.id}" aria-label="${x[target]}" style="left:${x.x}%;bottom:${x.y}%;width:calc(var(--u)*${x.w});z-index:${zOf(x)}">${ART[x.art].svg}</button>`).join("")}
@@ -1684,7 +1868,8 @@ function runAdv({room: rid}) {
   const room = $("room"), lola = $("lola"), tag = $("tag");
   const setU = () => room.style.setProperty("--u", room.clientWidth / 100 + "px");
   setU(); if (window.ResizeObserver) new ResizeObserver(setU).observe(room);
-  let px = 50, py = 7, ti = 0, busy = true, carry = null, curQ = null, wrongT = 0;
+  let px = 50, py = 7, ti = 0, busy = true, carry = null, curQ = null, wrongT = 0, bs = 0;
+  const curT = () => { const t = R.tasks[ti]; return t[0] === "bring" ? (bs === 0 ? ["take", t[1]] : ["go", t[2]]) : [t[0], t[1]]; };
   const stand = w => w.flat ? {x: w.x, y: w.y + 2} : (w.y >= 20 || w.wall) ? {x: w.x, y: 6} : {x: clamp(w.x + (w.x < 50 ? 1 : -1) * (w.w / 2 + 7), 8, 92), y: w.y};
   async function walkTo(x, y) {
     const d = Math.hypot(x - px, (y - py) * 0.75), ms = clamp(500 + d * 22, 500, 1600);
@@ -1700,7 +1885,7 @@ function runAdv({room: rid}) {
     const c = lola.querySelector(".carry"); if (c) c.remove(); carry = null;
   }
   function ask() {
-    const [k, id] = R.tasks[ti], q = advQ(k, items[id]); curQ = q; wrongT = 0;
+    const t = R.tasks[ti], q = t[0] === "bring" ? advQ("bring", items[t[1]], items[t[2]]) : advQ(t[0], items[t[1]]); curQ = q; wrongT = 0; bs = 0;
     $("a-t").textContent = q[target]; $("a-s").textContent = q[me];
     setProg(ti / R.tasks.length); busy = false; say(q[target], target);
   }
@@ -1708,7 +1893,7 @@ function runAdv({room: rid}) {
   $("a-ear").onclick = () => curQ && say(curQ[target], target);
   room.querySelectorAll(".it").forEach(b => b.onclick = async () => {
     if (busy) return; busy = true;
-    const w = items[b.dataset.id], [k, want] = R.tasks[ti], st = stand(w);
+    const w = items[b.dataset.id], [k, want] = curT(), st = stand(w), isB = R.tasks[ti][0] === "bring";
     await walkTo(st.x, st.y); if (!alive()) return;
     showTag(w); b.classList.add("pop"); setTimeout(() => b.classList.remove("pop"), 800);
     const line = L(`Das ist ${w.de}.`, `Voilà ${w.fr} !`);
@@ -1718,6 +1903,8 @@ function runAdv({room: rid}) {
       drop(); b.style.visibility = "hidden"; carry = {b};
       const c = document.createElement("span"); c.className = "carry"; c.style.width = "calc(var(--u)*7)"; c.innerHTML = ART[w.art].svg; lola.appendChild(c);
     }
+    if (isB && bs === 0) { extra(3); bs = 1; hideTag(); await sleep(200); if (alive()) { busy = false; say(curQ[target], target); } return; }
+    if (isB) drop();
     let n = win(wrongT === 0 ? 10 : 5, wrongT === 0);
     if (canSpeak()) {
       const first = false; told = true;
@@ -1801,7 +1988,7 @@ function setSpeech(on) {
 }
 function noMic(o) {
   $("hint").style.display = "none"; $("dbg").textContent = "🎤 ✖";
-  if (o.skip) { const n = $("next"); n.style.display = "block"; n.textContent = T.said[me]; n.onclick = o.skip; } else o.fail();
+  if (o.skip) { const n = $("next"); n.style.display = "block"; n.textContent = T.said[me]; n.onclick = o.done || o.skip; } else o.fail();
 }
 $("mtg").onclick = () => setSpeech(!speechOn);
 updMic();
@@ -1829,7 +2016,7 @@ function cdListen(o, my, manual) {
     try { r.abort(); } catch (e) {}
     cdStop(); rec = null; if (o.skip) $("next").style.display = "none";
     lg("round " + (ok ? "ok" : "fail") + " heard=" + heard);
-    if (ok) { deadStreak = 0; o.pass(best.i); return; }
+    if (ok) { deadStreak = 0; setTimeout(() => { if (my === token) o.pass(best.i); }, 650); return; }
     if (everStarted && heard === 0) {
       /* Gestartet, aber nichts gehört: nach zwei toten Runden schaltet sich das Sprechen von selbst aus */
       if (++deadStreak >= 2) { speechOn = false; lg("speech off (auto)"); updMic(); noMic(o); return; }
@@ -1849,18 +2036,19 @@ function cdListen(o, my, manual) {
     const rs = Array.from(e.results);
     last = rs.map(x => x[0].transcript).join(" ");
     const full = (base + " " + last).trim(); lg("result " + full.slice(0, 24));
-    const shown = rs[rs.length - 1][0].transcript.trim(); $("dbg").textContent = "👂 " + (shown.length > 60 ? "…" + shown.slice(-58) : shown);
+    const shown = rs[rs.length - 1][0].transcript.trim();
     const prev = (base + " " + rs.slice(0, -1).map(x => x[0].transcript).join(" ")).trim();
     const texts = [full, ...Array.from(rs[rs.length - 1]).slice(1).map(a => (prev + " " + a.transcript).trim())];
     o.c.forEach((c, i) => {
       const l = norm(c).length, sc = Math.max(...texts.map(t => score(c, t)));
       if (sc > best.s || (sc === best.s && sc > 0 && l > best.l)) best = {i, s: sc, l};
     });
+    { const d = $("dbg"); d.textContent = shown.length > 50 ? "…" + shown.slice(-48) : shown; d.className = "heard" + (best.s >= o.thr ? " good" : ""); }
     clearTimeout(quiet);
     if (best.s >= (o.strong || 0.8)) { if (o.hl) o.hl(best.i); end(true); }
     else if (best.s >= o.thr) { if (o.hl) o.hl(best.i); quiet = setTimeout(() => end(true), 1800); }
   };
-  r.onstart = () => { lg("start"); everStarted = true; if (live()) $("dbg").textContent = "🎙 …"; };
+  r.onstart = () => { lg("start"); everStarted = true; if (live()) { $("dbg").className = ""; $("dbg").textContent = "🎙 …"; } };
   r.onspeechstart = () => { heard++; lg("speech"); if (live()) $("dbg").textContent = "🗣"; if (o.lenient && !gotText && !lenT) lenT = setTimeout(() => { if (live() && !gotText) end(true); }, 2600); };
   r.onnomatch = () => lg("nomatch");
   r.onerror = e => {
@@ -1872,7 +2060,7 @@ function cdListen(o, my, manual) {
       if (manual) { $("dbg").textContent = "⚠ " + e.error; o.fail(); return; }
       const mic = $("mic"); mic.style.display = "block"; mic.classList.add("wait"); mic.onclick = () => cdListen(o, my, true);
       hint(P.mic); $("dbg").textContent = "👆 🎤";
-      if (o.skip) { const n = $("next"); n.style.display = "block"; n.textContent = T.said[me]; n.onclick = o.skip; }
+      if (o.skip) { const n = $("next"); n.style.display = "block"; n.textContent = T.said[me]; n.onclick = o.done || o.skip; }
       return;
     }
     if (e.error !== "aborted" && e.error !== "no-speech") $("dbg").textContent = "⚠ " + e.error;
@@ -1892,6 +2080,22 @@ function cdListen(o, my, manual) {
     n.onclick = () => { if (done) return; done = true; clearTimeout(grace); clearTimeout(quiet); clearTimeout(lenT); try { r.abort(); } catch (e) {} cdStop(); rec = null; n.style.display = "none"; o.skip(); };
   }
 }
+/* Nach dem Neuladen (z. B. Herunterziehen) dort bleiben, wo man war */
+(function restoreNav() {
+  try {
+    const nv = JSON.parse(localStorage.getItem("kk-nav") || "null");
+    if (!nv || !nv.n || !DB.players[keyOf(nv.n)]) return;
+    const pl = DB.players[keyOf(nv.n)]; if (!pl.lv || !pl.av) return;
+    me = nv.me === "fr" ? "fr" : "de"; target = me === "de" ? "fr" : "de"; player = getPlayer(pl.name);
+    renderPath();
+    if (nv.s === "s-lesson" && nv.l) {
+      const l = LESSONS.concat(SCEN).find(x => x.id === nv.l);
+      if (l) { startLesson(l); return; }
+    }
+    if (nv.s === "s-scen") { openScen(); return; }
+    show("s-path");
+  } catch (e) {}
+})();
 </script>
 </body>
 </html>
