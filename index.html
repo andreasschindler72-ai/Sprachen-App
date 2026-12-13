@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hallo! Bonjour!</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#43a3ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bonjour">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="claude:search" content="Sprachlern-App für Vierjährige auf Deutsch und Französisch. Animierter Startbildschirm mit zwei Maskottchen, Lernpfad mit kurzen Lektionen, Tipp- und Sprechübungen, kleine Gespräche, gezeichnete Zimmer-Abenteuer, Grammatik mit Bildern und viele Wortkapitel wie Körper, Kleidung, Familie und Zahlen. Punkte, Serien und Rekorde werden pro Name gespeichert, damit man das letzte Ergebnis schlagen will. Bunt, rund und verspielt, ähnlich wie eine Vokabel-App mit Lernpfad.">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -2294,6 +2301,7 @@ function cdListen(o, my, manual) {
   }
 }
 $("kal-img").src = IMG.kal;
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load", () => { try { navigator.serviceWorker.register("sw.js"); } catch (e) {} });
 document.querySelector(".kal").onclick = () => { me = DB.lastMe === "fr" ? "fr" : "de"; target = me === "de" ? "fr" : "de"; openAlbum("lang"); };
 /* Nach dem Neuladen (z. B. Herunterziehen) dort bleiben, wo man war */
 (function restoreNav() {
